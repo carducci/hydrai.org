@@ -98,6 +98,28 @@ and one per `hydra:search` template.
 - **WHEN** the 0.1 test of the orientation terms runs
 - **THEN** it passes unchanged
 
+### Requirement: The site states hydrAI's intent in Michael's voice
+
+The landing page, the vision, the opinions, the vocabulary page, getting started, the MCP page and
+the READMEs SHALL say that hydrAI gives agents tools they can define, share and find in a toolbox
+that is linked data, and every reader-facing line MUST follow `STYLE.md`, whose mechanical rules
+`npm test` checks.
+
+#### Scenario: A newcomer reads the landing page
+
+- **WHEN** a reader who has never seen hydrAI reads the landing page's hero
+- **THEN** it says agents get tools as well as resources, and links to the tools page
+
+#### Scenario: A spaced em dash
+
+- **WHEN** a page under `site/` contains ` — `
+- **THEN** `npm test` fails naming the file and line
+
+#### Scenario: A stock intensifier
+
+- **WHEN** a page under `site/` says "seamlessly" or "unlock"
+- **THEN** `npm test` fails naming the word, the file and the line
+
 ### Requirement: The reference client points agents at tools
 
 The reference client's `sparql` control and orchestration prompt SHALL tell the agent to look for a

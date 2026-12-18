@@ -24,6 +24,11 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
   (documentation — design D1 to D8)
 - [ ] 2.2 The example-query page's convention (design D9); `opinions.md`: example queries teach,
   tools serve; `vocabulary.md` lists 0.2. (documentation — design D9)
+- [ ] 2.3 `site/style.test.mjs` per design D11, wired into `npm test`; it fails first on the existing
+  pages. (TDD — design D11)
+- [ ] 2.4 The intent, per design D11's table: the landing page, the vision, the opinions, getting
+  started, the MCP page and both READMEs say what hydrAI is now for. Read `STYLE.md` before writing,
+  and the style test passes after. (documentation — design D11)
 
 ## 3. The client
 

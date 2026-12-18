@@ -145,6 +145,40 @@ The `sparql` control's description and the orchestration prompt tell the agent t
 query it will reuse. `search_collection` leaves a parameter with a `RunTimeValue` default unset.
 These are lines in the generic client, not new controls.
 
+### D11. The site states the new intent, in Michael's voice
+
+What hydrAI is for changes with this release, so the pages that say what it is for change with it,
+not only the reference pages. The intent, from the session:
+
+- An agent gets **tools** as well as resources: capabilities described as linked data, which it calls
+  instead of re-deriving the same work, saving tokens and turning a workflow it would improvise into
+  one it repeats exactly.
+- Agents **define their own** tools (a briefing, a report, a lookup), and a tool is portable: any
+  agent in any environment that reads hydrAI can find and use it.
+- The **toolbox is a knowledge graph**: an agent finds tools by walking toolboxes, by category, or by
+  asking the graph, because tools and toolboxes are data. Build webs, not silos.
+- Named queries are the first kind of tool; the vocabulary leaves room for others (templates,
+  plans, client-run code) without minting them.
+
+Where it lands:
+
+| Page | What changes |
+|---|---|
+| `site/index.njk` | The hero's one-liner and lede name tools; the three thesis steps gain the fourth idea (agents bring their own tools) or fold it into the third |
+| `site/docs/vision.md` | "Hydra's stable core, extended for the age of agents" lists tools and toolboxes among the gaps hydrAI fills |
+| `site/docs/opinions.md` | Example queries teach, tools serve; a class if it changes how you call it, a category if it changes how you find it |
+| `site/docs/vocabulary.md` | 0.2 and its new terms, by group |
+| `site/docs/getting-started.md` | One step: expose a toolbox from the entry point |
+| `site/docs/mcp.md`, `examples/hydra-client/README.md` | The client finds tools before writing a query |
+| `README.md` | The one-paragraph intent |
+
+Every reader-facing line follows `STYLE.md` (Michael's voice, condensed for this repository). Its
+mechanical rules are checked, since people miss them: `site/style.test.mjs`, run by `npm test`, fails
+on a spaced em dash or a single unpaired one, and on the redirect table's banned words and windups,
+across `site/**/*.md`, `site/**/*.njk`, `README.md` and `examples/hydra-client/README.md`. Vocabulary
+files and vendored client source are not prose and are out of its scope. Its first run will fail on
+existing pages (the vision's "robust core"); the story fixes them.
+
 ## Enforcement
 
 | Requirement | Sensor | Proof it fires |
@@ -155,6 +189,7 @@ These are lines in the generic client, not new controls.
 | The alignments hold | a test reading each row of D3's table | remove one axiom: the test fails |
 | The seed scheme has its four | a test of `purposes`' members | drop `export`: the test fails |
 | Shapes constrain | a test validating a good and a bad named query against the shapes (n3 + a SHACL check already used, or a structural assertion if none is) | loosen `intent`'s cap: the test fails |
+| Prose follows `STYLE.md`'s mechanical rules | `site/style.test.mjs` in `npm test` | add a spaced em dash to a page: the test fails |
 | The client leaves run-time defaults unset | a Vitest case on `search_collection` | fill the default: the test fails |
 
 ## Open
