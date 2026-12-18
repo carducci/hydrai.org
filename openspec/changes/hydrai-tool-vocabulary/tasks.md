@@ -40,7 +40,7 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
 ## 4. Verify
 
 - [x] 4.1 `npm test` passes; quote the summary lines of both suites.
-- [ ] 4.2 `npm run build` passes, and the built site serves the new pages and `ns/agent` with the
+- [x] 4.2 `npm run build` passes, and the built site serves the new pages and `ns/agent` with the
   0.2 terms; quote the built page list.
 - [x] 4.3 For each row of design's Enforcement table, the fault was introduced in a scratch commit,
   the named sensor failed, and the commit was dropped; quote each failing test's name.

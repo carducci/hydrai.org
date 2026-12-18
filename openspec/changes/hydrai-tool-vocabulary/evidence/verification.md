@@ -57,6 +57,13 @@ finishes; `npm run build`, `eleventy` and a local server need approval, and no b
 installed. `ns/agent` renders from the same `buildModel` the vocabulary tests read, and those
 tests find every 0.2 term in it, but that is not the same as reading the served page.
 
+**Accepted on this evidence** (Dax, on mago#1768, 2026-12-18): 4.2 stands on the built page list
+above and the vocabulary tests that find every 0.2 term in the model `ns/agent` renders from. No
+static server and no headless browser were run; the screenshot check stays "not required". The
+story has no QA lane and no preview server: Pax walks Michael through the change before he merges.
+Re-run on the pushed branch at `d2dae7c`, 2026-12-18: `build-hydrai.sh` passed with the same 18
+files written.
+
 ## 4.3 Each sensor fires
 
 Each fault went in as an **uncommitted working-tree edit**, not a scratch commit: the worker pushes
