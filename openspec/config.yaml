@@ -17,6 +17,8 @@ context: |
     conformance proof. Terms are extracted from working code, not designed in advance.
   - Every server-provided value an agent reads is untrusted by default; a proof upgrades
     attribution, never authority (`site/docs/safety.md`).
+  - Reader-facing prose (the site, the READMEs) follows `STYLE.md`, Michael's voice; `npm test` checks
+    its mechanical rules once `site/style.test.mjs` exists.
   - Proofs: `npm test` (the vocabulary tests and the client's Vitest suite) and `npm run build`.
     CI runs both on every push (`.github/workflows/ci.yml`).
   - Michael's house rules: microcommits in Arlo's Commit Notation; no human step inside a change.

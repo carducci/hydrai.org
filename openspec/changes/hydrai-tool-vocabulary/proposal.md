@@ -32,6 +32,10 @@ reference consumer.
     is the same, subsumption where hydrAI's term is narrower. The PURITY test allows equivalences
     from `agent#` terms to vocabularies outside hydrAI and Hydra; `agent#` still never names Hydra.
   - Shapes for tools, named queries, toolboxes and cache policies.
+- The site says what hydrAI is for now: agents get tools as well as resources, define their own,
+  and find them in a toolbox that is itself linked data. The landing page, the vision, the opinions,
+  the vocabulary page, getting started, the MCP page and the README carry that intent, in the voice
+  of `STYLE.md`, which a new check in `npm test` holds the site to.
 - `ExampleQuery` and its terms stay exactly as 0.1 defines them (their place among tools is open
   on GitHub Discussions).
 - Doc pages for tools, named queries, toolboxes and categories, run-time values and cache policy;
@@ -41,8 +45,8 @@ reference consumer.
 
 ## Impact
 
-- Artifacts: `vocab/`, `site/docs/`, `site/_data/`, `examples/hydra-client/src/`,
-  `examples/hydra-client/test/`.
+- Artifacts: `vocab/`, `site/`, `README.md`, `examples/hydra-client/src/`,
+  `examples/hydra-client/test/`, `examples/hydra-client/README.md`.
 - Systems: hydrai.org publishes 0.2 on merge (Azure Static Web Apps).
 - People: none.
 
