@@ -1,0 +1,25 @@
+# Risk classes by path (review-once D5). The first glob that matches decides; a path no glob
+# matches is b. A class sets the review's depth and count: a gets two reviews, b and c one.
+# Globs are fnmatch: `*` crosses `/`. Classes: Dax, on mago#1768 (2026-12-18).
+tests = ["vocab/*.test.mjs", "site/*.test.mjs", "examples/hydra-client/test/*"]
+reviewer_email = "reviewer@tamariz.invalid"
+
+[[path]]
+glob = ".github/workflows/*"
+class = "a"
+why = "the merge gate and the deploy"
+
+[[path]]
+glob = ".gonk/risk.toml"
+class = "a"
+why = "this file decides how hard everything else is reviewed"
+
+[[path]]
+glob = "vocab/*"
+class = "a"
+why = "the published vocabulary: a term's IRI and definition are the spec, and the merge deploys them"
+
+[[path]]
+glob = "*"
+class = "c"
+why = "the site's prose and templates, and the vendored HydraClient (MagoTech is its source); Pax walks Michael through each change before the merge"
