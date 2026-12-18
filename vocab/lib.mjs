@@ -55,7 +55,8 @@ export const HYDRA_NS = 'http://www.w3.org/ns/hydra/core#'
 // Namespaces that make up the stewardship layer (core# itself + what it mirrors). The invention
 // layer (agent#) must never reference these — enforced by the purity test.
 export const STEWARDSHIP_NAMESPACES = [HYDRA_NS, 'https://hydrai.org/ns/core#']
-// The equivalence predicates a stewardship mirror is allowed to use, and nothing else.
+// The equivalence predicates: a stewardship mirror may use these and nothing else; agent# uses them
+// only from its own terms to vocabularies outside hydrAI and Hydra (the purity test).
 export const EQUIVALENCE_PREDICATES = [`${OWL}equivalentClass`, `${OWL}equivalentProperty`, `${OWL}sameAs`]
 
 export const CURATED_CONTEXT = {

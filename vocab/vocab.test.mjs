@@ -2,7 +2,8 @@
 //
 // This parses the actual `.ttl` sources and asserts the invariants that make HydrAI trustworthy:
 //   • the ontologies parse and declare the terms the site and clients depend on;
-//   • the invention layer (agent#) makes NO assertions about Hydra or the stewardship layer;
+//   • the invention layer (agent#) makes NO assertions about Hydra or the stewardship layer, and maps
+//     its own terms out to other vocabularies (DCAT, SKOS, Dublin Core, PROV) as schema.org does;
 //   • the stewardship layer (core#) carries ONLY equivalence axioms to canonical hydra: IRIs, and
 //     mirrors the Hydra Core Vocabulary exactly (bijection) — so "HydrAI ⊇ Hydra" is a theorem.
 
@@ -240,23 +241,79 @@ test('agent#: every term carries a label and a comment (invention-layer complete
   }
 })
 
-test('agent#: PURITY — makes no assertion about Hydra or the stewardship layer', async () => {
-  const { store } = await load('agent')
+// PURITY: agent# never names a hydra: or core# IRI, and maps out as schema.org does: an equivalence
+// axiom in agent# has an agent# subject and an object outside hydrAI and Hydra. Mirroring Hydra by
+// equivalence is core#'s alone.
+const HYDRAI_NS = 'https://hydrai.org/ns/'
+
+function purityViolations(store) {
+  const violations = []
   for (const quad of allQuads(store)) {
     for (const node of namedNodesIn(quad)) {
-      for (const ns of STEWARDSHIP_NAMESPACES) {
-        assert.ok(
-          !node.value.startsWith(ns),
-          `agent# references a stewardship IRI (${node.value}); the invention layer must be pure`,
-        )
+      if (STEWARDSHIP_NAMESPACES.some((ns) => node.value.startsWith(ns))) {
+        violations.push(`agent# references a stewardship IRI (${node.value}); the invention layer must be pure`)
       }
     }
-    assert.ok(
-      !EQUIVALENCE_PREDICATES.includes(quad.predicate.value),
-      `agent# uses an equivalence axiom (${quad.predicate.value}); those belong only in core#`,
-    )
+    if (!EQUIVALENCE_PREDICATES.includes(quad.predicate.value)) continue
+    if (!quad.subject.value.startsWith(AGENT_NS)) {
+      violations.push(`agent# asserts an equivalence about a foreign term (${quad.subject.value}); its subject must be an agent# term`)
+    }
+    const object = quad.object.value
+    if (quad.object.termType !== 'NamedNode' || object.startsWith(HYDRAI_NS) || object.startsWith(HYDRA_NS)) {
+      violations.push(`agent# maps ${quad.subject.value} to ${object}; an equivalence points out of hydrAI and Hydra`)
+    }
   }
+  return violations
+}
+
+/** agent.ttl with extra Turtle appended, for the cases PURITY must reject. */
+async function agentWith(extra) {
+  const ttl = await readTurtle(bySlug.agent)
+  return parseStore(`${ttl}\n${extra}`)
+}
+
+test('agent#: PURITY fails when agent# declares Toolbox equivalent to hydra:Collection', async () => {
+  const store = await agentWith(
+    '<https://hydrai.org/ns/agent#Toolbox> <http://www.w3.org/2002/07/owl#equivalentClass> <http://www.w3.org/ns/hydra/core#Collection> .',
+  )
+  assert.match(purityViolations(store).join('\n'), /hydra\/core#Collection/)
 })
+
+test('agent#: PURITY fails on an equivalence with a foreign subject (dcat:theme ≡ hydrai:theme)', async () => {
+  const store = await agentWith(
+    '<http://www.w3.org/ns/dcat#theme> <http://www.w3.org/2002/07/owl#equivalentProperty> <https://hydrai.org/ns/agent#theme> .',
+  )
+  assert.match(purityViolations(store).join('\n'), /dcat#theme/)
+})
+
+test('agent#: PURITY — names no Hydra or core# IRI, and its equivalences point out from agent#', async () => {
+  const { store } = await load('agent')
+  assert.deepEqual(purityViolations(store), [])
+})
+
+// Design D3's mapping table, row by row.
+const DCAT = 'http://www.w3.org/ns/dcat#'
+const SKOS = 'http://www.w3.org/2004/02/skos/core#'
+const OWL_NS = 'http://www.w3.org/2002/07/owl#'
+const ALIGNMENTS = [
+  ['Category', OWL_NS + 'equivalentClass', SKOS + 'Concept'],
+  ['CategoryScheme', OWL_NS + 'equivalentClass', SKOS + 'ConceptScheme'],
+  ['broader', OWL_NS + 'equivalentProperty', SKOS + 'broader'],
+  ['inScheme', OWL_NS + 'equivalentProperty', SKOS + 'inScheme'],
+  ['theme', OWL_NS + 'equivalentProperty', DCAT + 'theme'],
+  ['creator', OWL_NS + 'equivalentProperty', 'http://purl.org/dc/terms/creator'],
+  ['revisionOf', OWL_NS + 'equivalentProperty', 'http://www.w3.org/ns/prov#wasRevisionOf'],
+  ['Tool', RDFS_NS + 'subClassOf', DCAT + 'DataService'],
+  ['Toolbox', RDFS_NS + 'subClassOf', DCAT + 'Catalog'],
+  ['tool', RDFS_NS + 'subPropertyOf', DCAT + 'service'],
+]
+
+for (const [local, predicate, object] of ALIGNMENTS) {
+  test(`agent#: aligns ${local} by ${predicate.split('#')[1]} to ${object}`, async () => {
+    const { store } = await load('agent')
+    assert.equal(store.getQuads(AGENT_NS + local, predicate, object, null).length, 1)
+  })
+}
 
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {
