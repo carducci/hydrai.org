@@ -394,3 +394,24 @@ describe('a filter-bounded count is a read, not a query', () => {
     expect(description).not.toContain('totals, averages, counts, grouping')
   })
 })
+
+/**
+ * Look for a tool before writing a query (hydrAI 0.2, design D10).
+ *
+ * An API can publish its stored queries as tools: in a toolbox its entry point names, or linked from
+ * a collection. Running one is a read; writing the same query again costs tokens and may come out
+ * differently. These are lines in the generic client, not new controls.
+ */
+describe('the agent looks for a tool before it writes a query', () => {
+  it("the sparql control tells the agent to check the API's toolbox and the collection's tools first", () => {
+    const description = queryTool().description
+    expect(description).toContain("Before writing a query, look for a tool that already answers it: the API's toolbox")
+    expect(description).toContain("and the tools a collection links among its affordances")
+    expect(description).toContain('publish a query you will run again')
+  })
+
+  it('the orchestration says the same', () => {
+    expect(ORCHESTRATION).toContain("Before writing a sparql query, look for a tool that already answers it: the API's toolbox")
+    expect(ORCHESTRATION).toContain('publish a query you will run again')
+  })
+})

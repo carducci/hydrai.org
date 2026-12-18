@@ -30,6 +30,11 @@ records by a field's value, or for counting how many match a declared filter, us
 search_collection instead: the filter answers that, and its result declares the total, without a
 query.
 
+Before writing a query, look for a tool that already answers it: the API's toolbox (a hydrAI
+toolbox the entry point names), and the tools a collection links among its affordances. A stored
+query there runs on the server as it is; follow its result rather than writing it again. When the
+toolbox offers an operation to add a tool, publish a query you will run again.
+
 Write a complete query, including its own PREFIX lines; the vocabulary section of your instructions
 lists the classes, the predicates and the prefixes to use.
 
