@@ -271,8 +271,6 @@ hydrai:revisionOf
     a               rdf:Property, owl:ObjectProperty ;
     rdfs:label      "revision of" ;
     owl:equivalentProperty prov:wasRevisionOf ;
-    rdfs:domain     hydrai:Tool ;
-    rdfs:range      hydrai:Tool ;
     rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
     rdfs:comment    """The tool this one revises. A tool addressed by a hash of its behaviour, such as a
 named query, becomes a new resource when it changes; revisionOf links it to its predecessor.""" .
@@ -283,3 +281,142 @@ hydrai:creator
     owl:equivalentProperty dcterms:creator ;
     rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
     rdfs:comment    "The agent (a person, an organization, or software) that made a tool." .
+
+
+# ── Toolboxes ────────────────────────────────────────────────────────────────
+# Curated (writable) and derived (computed) toolboxes are one class: a server
+# tells them apart by the operations it advertises on each.
+
+hydrai:Toolbox
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "toolbox" ;
+    rdfs:subClassOf dcat:Catalog ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """A catalogue of tools: it holds tools, and toolboxes of tools, through tool. A
+toolbox is linked data, so an agent finds a tool in it by walking it, by category, or by querying it.
+Whether a toolbox is curated (writable) or derived (computed) is said by the operations a server
+advertises on it.""" .
+
+hydrai:tool
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "tool" ;
+    rdfs:subPropertyOf dcat:service ;
+    rdfs:domain     hydrai:Toolbox ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    "A tool, or a toolbox of tools, that a toolbox holds." .
+
+hydrai:toolbox
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "toolbox" ;
+    rdfs:range      hydrai:Toolbox ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    "The root toolbox of an API, named from its entry point." .
+
+hydrai:affordance
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "affordance" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """Links a class or a collection to a tool that applies to it, or to a toolbox of
+such tools. An API's documentation stays the same for every caller when it links a derived toolbox
+here rather than listing one caller's tools.""" .
+
+hydrai:appliesTo
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "applies to" ;
+    rdfs:domain     hydrai:Tool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """The class or collection a tool applies to: the converse of affordance, stated on
+the tool.""" .
+
+
+# ── Categories ───────────────────────────────────────────────────────────────
+# A category says how a tool is found; a class says how it is called. A saved
+# report is a NamedQuery whose theme is report, not a ReportTool.
+
+hydrai:Category
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "category" ;
+    owl:equivalentClass skos:Concept ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """A category a tool is found by, such as report or lookup. It says what a tool is
+for, never how it is called.""" .
+
+hydrai:CategoryScheme
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "category scheme" ;
+    owl:equivalentClass skos:ConceptScheme ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """A set of categories. HydrAI seeds one, purposes; an API declares its own and
+links its categories to the seed with broader.""" .
+
+hydrai:broader
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "broader" ;
+    owl:equivalentProperty skos:broader ;
+    rdfs:domain     hydrai:Category ;
+    rdfs:range      hydrai:Category ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """A category this one narrows. An API's weekly-sales category is broader report, so
+an agent looking for reports finds its tools too.""" .
+
+hydrai:inScheme
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "in scheme" ;
+    owl:equivalentProperty skos:inScheme ;
+    rdfs:range      hydrai:CategoryScheme ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "The category scheme a category belongs to." .
+
+hydrai:theme
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "theme" ;
+    owl:equivalentProperty dcat:theme ;
+    rdfs:range      hydrai:Category ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    "A category of a tool: what it is for, and so how an agent finds it." .
+
+hydrai:purposes
+    a               hydrai:CategoryScheme, owl:NamedIndividual ;
+    rdfs:label      "purposes" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """HydrAI's seed category scheme: what a tool is for. Four categories every API can
+share, and extend with broader, so a cross-API agent finds every report.""" .
+
+hydrai:report
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "report" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """A tool that summarizes data for a person to read: totals, trends, and lists over
+a period or a scope.""" .
+
+hydrai:briefing
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "briefing" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """A tool that gathers what someone needs to know before acting: the current state
+of a matter, a meeting, or a day.""" .
+
+hydrai:lookup
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "lookup" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "A tool that finds a particular resource, or a fact about one, from what is known of it." .
+
+hydrai:export
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "export" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "A tool that yields data in bulk, in a form another system takes in." .

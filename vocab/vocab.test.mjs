@@ -146,6 +146,57 @@ test('agent#: the client posture is stated on Client, and safety.md says the sam
   assert.match(safety, /never runs? (it|client-run content) verbatim/)
 })
 
+const PURPOSES = ['report', 'briefing', 'lookup', 'export']
+
+test('agent#: the seed scheme purposes has exactly its four categories, each labelled and defined', async () => {
+  const { store, model } = await load('agent')
+  const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
+  assert.equal(store.getQuads(AGENT_NS + 'purposes', RDF_TYPE, AGENT_NS + 'CategoryScheme', null).length, 1,
+    'purposes is not a CategoryScheme')
+  const members = store
+    .getQuads(null, AGENT_NS + 'inScheme', AGENT_NS + 'purposes', null)
+    .map((q) => q.subject.value.slice(AGENT_NS.length))
+    .sort()
+  assert.deepEqual(members, [...PURPOSES].sort())
+  for (const local of PURPOSES) {
+    assert.equal(store.getQuads(AGENT_NS + local, RDF_TYPE, AGENT_NS + 'Category', null).length, 1,
+      `${local} is not a Category`)
+    assert.ok(model.byLocal[local].label, `${local} has no label`)
+    assert.ok(model.byLocal[local].comment, `${local} has no definition`)
+  }
+})
+
+test('agent#: an API extends the seed, and a tool themed with its category is found as a report', async () => {
+  const { store } = await load('agent')
+  const api = parseStore(`
+    @prefix hydrai: <https://hydrai.org/ns/agent#> .
+    @prefix ex: <https://api.example/> .
+    ex:scheme a hydrai:CategoryScheme .
+    ex:weekly a hydrai:Category ; hydrai:inScheme ex:scheme ; hydrai:broader hydrai:report .
+    ex:sales a hydrai:NamedQuery ; hydrai:theme ex:weekly .
+    ex:who a hydrai:NamedQuery ; hydrai:theme hydrai:lookup .
+  `)
+  for (const q of allQuads(store)) api.addQuad(q)
+  const narrowerOrSelf = (category) => {
+    const found = new Set([category])
+    const pending = [category]
+    while (pending.length) {
+      for (const q of api.getQuads(null, AGENT_NS + 'broader', pending.pop(), null)) {
+        if (found.has(q.subject.value)) continue
+        found.add(q.subject.value)
+        pending.push(q.subject.value)
+      }
+    }
+    return found
+  }
+  const reports = narrowerOrSelf(AGENT_NS + 'report')
+  const tools = api
+    .getQuads(null, AGENT_NS + 'theme', null, null)
+    .filter((q) => reports.has(q.object.value))
+    .map((q) => q.subject.value)
+  assert.deepEqual(tools, ['https://api.example/sales'])
+})
+
 test('agent#: the ontology is at version 0.2', async () => {
   const { model } = await load('agent')
   assert.equal(model.ontology.version, '0.2')
