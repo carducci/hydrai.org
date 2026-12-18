@@ -501,6 +501,29 @@ test('agent#: NamedQuery and its page say the publishing server parses the text 
   assert.match(page, /makes no claim that the text is a read/)
 })
 
+// Review of PR 6 at 152da0c: the premise tests above import a SPARQL parser the root package.json does
+// not declare. It resolves only because npm hoists it from hydra-client's @comunica dependency, so a
+// sync that reconciles hydra-client's dependencies to upstream's can remove it, or move it to another
+// major version, under `npm run test:vocab`.
+test('review: every package vocab/ and site/ code imports is declared in the root package.json', async () => {
+  const { readdir } = await import('node:fs/promises')
+  const pkg = JSON.parse(await readFile(resolve(here, '../package.json'), 'utf8'))
+  const declared = new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }))
+  const undeclared = []
+  for (const dir of ['vocab', 'site']) {
+    for (const name of await readdir(resolve(here, '..', dir))) {
+      if (!name.endsWith('.mjs')) continue
+      const text = await readFile(resolve(here, '..', dir, name), 'utf8')
+      for (const [, spec] of text.matchAll(/(?:\bfrom\s+|\bimport\s*\(\s*)['"]([^'"]+)['"]/g)) {
+        if (spec.startsWith('.') || spec.startsWith('node:')) continue
+        const pkgName = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0]
+        if (!declared.has(pkgName)) undeclared.push(`${dir}/${name}: ${pkgName}`)
+      }
+    }
+  }
+  assert.deepEqual(undeclared, [])
+})
+
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {
   const { source, store } = await load('core')
