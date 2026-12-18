@@ -86,6 +86,24 @@ The spec's two PURITY scenarios also have their own standing tests, which pass b
 rejects them: `agent#: PURITY fails when agent# declares Toolbox equivalent to hydra:Collection` and
 `agent#: PURITY fails on an equivalence with a foreign subject (dcat:theme ≡ hydrai:theme)`.
 
+## Fix round 1 (review of PR 6)
+
+Review 1 left five failing tests on `review/pr-6`, merged here unchanged. All pass now:
+
+- `NamedQueryShape`'s mutation denylist named six of SPARQL 1.1 Update's operations. It names all
+  nine now: COPY, MOVE and ADD were missing.
+- Its `sh:not` pattern began with an inline `(?i)`. Neither SHACL's XPath regex nor JavaScript
+  has inline flags, so a real engine could not compile it. The flag is now the nested shape's own
+  `sh:flags "i"`. The test's SHACL checker stripped `(?i)` before it compiled, so it hid the fault.
+  It now compiles each pattern as given, with that node's `sh:flags`. A new case,
+  `agent#: shapes reject a named query that deletes in lower case`, shows the flag is honoured.
+- PURITY checked the subject of an equivalence only, so `dcat:DataService rdfs:subClassOf
+  hydrai:Tool` passed. It now rejects any statement whose named subject is not an `agent#` term or
+  the ontology, whatever the predicate (design D3).
+
+`ExampleQueryShape` (0.1, not in this change) carries the same `(?i)` pattern and the same short
+denylist. The review filed it as pre-existing (options#151), so it stays as it is here.
+
 ## 4.4 `openspec validate`
 
 ```

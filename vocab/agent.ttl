@@ -582,7 +582,12 @@ wall.""" ;
         sh:maxCount  1 ;
         sh:pattern   "^\\s*(PREFIX\\s+\\S*\\s*<[^>]*>\\s*)*(SELECT|ASK|CONSTRUCT|DESCRIBE)" ;
         sh:flags     "i" ;
-        sh:not [ sh:pattern "(?i)\\b(INSERT|DELETE|DROP|CLEAR|LOAD|CREATE)\\b" ] ;
+        # Every SPARQL 1.1 Update operation (§3). SHACL's regex is XPath's: no inline (?i), so the
+        # flag is the nested shape's own sh:flags.
+        sh:not [
+            sh:pattern "\\b(INSERT|DELETE|LOAD|CLEAR|CREATE|DROP|COPY|MOVE|ADD)\\b" ;
+            sh:flags   "i" ;
+        ] ;
     ] ;
     sh:property [
         sh:path      hydrai:runBy ;

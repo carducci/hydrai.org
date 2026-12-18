@@ -245,6 +245,7 @@ test('agent#: every term carries a label and a comment (invention-layer complete
 // axiom in agent# has an agent# subject and an object outside hydrAI and Hydra. Mirroring Hydra by
 // equivalence is core#'s alone.
 const HYDRAI_NS = 'https://hydrai.org/ns/'
+const AGENT_ONTOLOGY = 'https://hydrai.org/ns/agent'
 
 function purityViolations(store) {
   const violations = []
@@ -254,10 +255,12 @@ function purityViolations(store) {
         violations.push(`agent# references a stewardship IRI (${node.value}); the invention layer must be pure`)
       }
     }
-    if (!EQUIVALENCE_PREDICATES.includes(quad.predicate.value)) continue
-    if (!quad.subject.value.startsWith(AGENT_NS)) {
-      violations.push(`agent# asserts an equivalence about a foreign term (${quad.subject.value}); its subject must be an agent# term`)
+    // hydrAI never asserts anything about another vocabulary's terms (design D3): an equivalence, a
+    // subsumption or any other statement has agent# (or the ontology itself) as its subject.
+    if (quad.subject.termType === 'NamedNode' && !quad.subject.value.startsWith(AGENT_NS) && quad.subject.value !== AGENT_ONTOLOGY) {
+      violations.push(`agent# asserts ${quad.predicate.value} about a foreign term (${quad.subject.value}); its subject must be an agent# term`)
     }
+    if (!EQUIVALENCE_PREDICATES.includes(quad.predicate.value)) continue
     const object = quad.object.value
     if (quad.object.termType !== 'NamedNode' || object.startsWith(HYDRAI_NS) || object.startsWith(HYDRA_NS)) {
       violations.push(`agent# maps ${quad.subject.value} to ${object}; an equivalence points out of hydrAI and Hydra`)
@@ -328,10 +331,8 @@ function shaclViolations(vocab, data) {
   const one = (s, p) => vocab.getQuads(s, SH + p, null, null)[0]?.object
   const isA = (node, cls) =>
     graph.getQuads(node, RDF_NS + 'type', null, null).some((q) => q.object.value === cls || superClasses(graph, q.object.value).has(cls))
-  const matches = (value, pattern, flags = '') => {
-    const inline = pattern.startsWith('(?i)')
-    return new RegExp(inline ? pattern.slice(4) : pattern, inline ? flags + 'i' : flags).test(value.value)
-  }
+  // As a SHACL engine compiles it: the pattern as given, with its sh:flags; no inline flags.
+  const matches = (value, pattern, flags = '') => new RegExp(pattern, flags).test(value.value)
   const KNOWN = new Set(['path', 'datatype', 'nodeKind', 'minCount', 'maxCount', 'maxLength', 'pattern', 'flags', 'not', 'in', 'hasValue', 'class'])
 
   const violations = []
@@ -367,7 +368,8 @@ function shaclViolations(vocab, data) {
           if (not) {
             const notPattern = vocab.getQuads(not, SH + 'pattern', null, null)[0]?.object
             if (!notPattern) throw new Error('sh:not is evaluated for sh:pattern only')
-            if (matches(v, notPattern.value)) fail('matches a forbidden pattern')
+            const notFlags = vocab.getQuads(not, SH + 'flags', null, null)[0]?.object.value
+            if (matches(v, notPattern.value, notFlags)) fail('matches a forbidden pattern')
           }
           if (c('in') && !lists[c('in').value].some((m) => m.equals(v))) fail(`${v.value} is not in its list`)
           if (c('class') && !isA(v, c('class').value)) fail(`is not a ${c('class').value}`)
@@ -409,6 +411,10 @@ const BAD_TOOLS = {
   ],
   'a named query that deletes': [
     'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o } ; DELETE WHERE { ?s ?p ?o }" .',
+    /^NamedQueryShape: .* queryText matches a forbidden pattern/,
+  ],
+  'a named query that deletes in lower case': [
+    'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "select * where { ?s ?p ?o } ; delete where { ?s ?p ?o }" .',
     /^NamedQueryShape: .* queryText matches a forbidden pattern/,
   ],
   'a toolbox listing a tool by name, not IRI': ['ex:b a hydrai:Toolbox ; hydrai:tool "weekly sales" .', /^ToolboxShape: .* tool is not a IRI/],
