@@ -69,6 +69,9 @@ export const CURATED_CONTEXT = {
   sh: SH,
   dcterms: DCT,
   cc: 'http://creativecommons.org/ns#',
+  dcat: 'http://www.w3.org/ns/dcat#',
+  skos: 'http://www.w3.org/2004/02/skos/core#',
+  prov: 'http://www.w3.org/ns/prov#',
 }
 
 const PREFIXES = Object.entries(CURATED_CONTEXT)
@@ -108,6 +111,17 @@ function equivalentsOf(store, subject) {
   )
 }
 
+// The subsumption axioms a term carries, kept like its equivalences so the page shows each one.
+const SUBSUMPTION_PREDICATES = [`${RDFS}subClassOf`, `${RDFS}subPropertyOf`]
+
+function superTermsOf(store, subject) {
+  return SUBSUMPTION_PREDICATES.flatMap((p) =>
+    objects(store, subject, p)
+      .filter((o) => o.termType === 'NamedNode')
+      .map((o) => ({ predicateIri: p, predicate: curie(p), iri: o.value, curie: curie(o.value) })),
+  )
+}
+
 function termFrom(store, subject, kindLabel) {
   const iri = subject.value
   const range = oneValue(store, subject, `${RDFS}range`)
@@ -125,6 +139,7 @@ function termFrom(store, subject, kindLabel) {
     domain,
     domainCurie: domain ? curie(domain) : undefined,
     equivalentTo: equivalentsOf(store, subject),
+    superTerms: superTermsOf(store, subject),
     seeAlso: objects(store, subject, `${RDFS}seeAlso`).map((o) => o.value),
     isDefinedBy: objects(store, subject, `${RDFS}isDefinedBy`).map((o) => o.value),
   }
@@ -209,7 +224,7 @@ export function buildModel(store, source) {
     } else if (types.has(`${RDF}Property`) || has(s, `${OWL}equivalentProperty`)) {
       entry = termFrom(store, s, 'property')
       groups.properties.push(entry)
-    } else if (has(s, `${OWL}sameAs`)) {
+    } else if (types.has(`${OWL}NamedIndividual`) || has(s, `${OWL}sameAs`)) {
       entry = termFrom(store, s, 'named individual')
       groups.individuals.push(entry)
     } else {

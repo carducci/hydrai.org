@@ -106,6 +106,46 @@ for (const [group, locals] of Object.entries(TERMS_0_2)) {
   })
 }
 
+const RDFS_NS = 'http://www.w3.org/2000/01/rdf-schema#'
+const AGENT_NS = 'https://hydrai.org/ns/agent#'
+
+/** Every class a class is a subclass of, transitively, by rdfs:subClassOf. */
+function superClasses(store, iri) {
+  const seen = new Set()
+  const pending = [iri]
+  while (pending.length) {
+    for (const q of store.getQuads(pending.pop(), RDFS_NS + 'subClassOf', null, null)) {
+      if (!seen.has(q.object.value)) {
+        seen.add(q.object.value)
+        pending.push(q.object.value)
+      }
+    }
+  }
+  return seen
+}
+
+test('agent#: a named query is a SPARQL tool, a query tool, a tool and a DCAT data service', async () => {
+  const { store } = await load('agent')
+  const supers = superClasses(store, AGENT_NS + 'NamedQuery')
+  for (const iri of [
+    AGENT_NS + 'SparqlTool',
+    AGENT_NS + 'QueryTool',
+    AGENT_NS + 'Tool',
+    'http://www.w3.org/ns/dcat#DataService',
+  ]) {
+    assert.ok(supers.has(iri), `NamedQuery is not a subclass of ${iri}`)
+  }
+})
+
+test('agent#: the client posture is stated on Client, and safety.md says the same', async () => {
+  const { model } = await load('agent')
+  assert.match(model.byLocal.Client.comment, /never runs client-run content verbatim/)
+  assert.match(model.byLocal.runBy.comment, /never runs verbatim/)
+  const safety = await readFile(resolve(here, '../site/docs/safety.md'), 'utf8')
+  assert.match(safety, /`runBy` `Client`/)
+  assert.match(safety, /never runs? (it|client-run content) verbatim/)
+})
+
 test('agent#: the ontology is at version 0.2', async () => {
   const { model } = await load('agent')
   assert.equal(model.ontology.version, '0.2')

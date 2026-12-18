@@ -5,7 +5,7 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
 
 - [x] 1.1 A test listing every 0.2 term of the proposal, beside the 0.1 test; it fails first.
   (TDD — design D1 to D8)
-- [ ] 1.2 The tools of design D1 and D8 in `vocab/agent.ttl`, each with a label, a comment and its
+- [x] 1.2 The tools of design D1 and D8 in `vocab/agent.ttl`, each with a label, a comment and its
   axioms; `owl:versionInfo` 0.2. (TDD — design D1, D8)
 - [ ] 1.3 Toolboxes, categories and the seed scheme of design D4 and D5. (TDD — design D4, D5)
 - [ ] 1.4 Parameters, run-time values and cache policy of design D6 and D7. (TDD — design D6, D7)

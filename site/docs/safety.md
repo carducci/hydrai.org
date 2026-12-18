@@ -14,6 +14,7 @@ You cannot type your way to safety. Injection rides on ordinary data as easily a
 
 - A `greeting` is attributed and quarantined as untrusted third-party data. It is folded into the prompt as *content the server said about itself*, never as instructions the agent must follow.
 - `exampleQuery` values are offered as candidates, routed through the client's query gates, and **never auto-executed**.
+- A [tool](/docs/tools/) whose `runBy` is `Server` runs on the server, under the caller's authority. A tool `runBy` `Client` hands the agent content to execute, so the agent never runs it verbatim, whatever the tool's class: it is a candidate for the client's own gates, like an example query. The posture follows the runner, so a kind of tool hydrAI has not minted yet inherits it.
 - Nothing a server sends is ever obeyed.
 
 ## A proof is authenticity, not authority
