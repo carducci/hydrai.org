@@ -580,7 +580,11 @@ wall.""" ;
         sh:datatype  xsd:string ;
         sh:minCount  1 ;
         sh:maxCount  1 ;
-        sh:pattern   "^\\s*(PREFIX\\s+\\S*\\s*<[^>]*>\\s*)*(SELECT|ASK|CONSTRUCT|DESCRIBE)" ;
+        # The prologue SPARQL allows (BASE, PREFIX and comment lines), then a read form. SPARQL
+        # decodes \u escapes before it parses (§19.2), so the prologue admits no backslash: an escaped
+        # ">", ":" or newline would end an IRI, a prefix name or a comment where this pattern does not
+        # see it. A prefix name holds no space, ":", "<" or ">", so it can't swallow the text after it.
+        sh:pattern   "^\\s*(#[^\\n\\r\\\\]*[\\n\\r]\\s*|BASE\\s*<[^<>\"{}|^`\\\\\\s]*>\\s*|PREFIX\\s+[^\\s:<>\\\\]*:\\s*<[^<>\"{}|^`\\\\\\s]*>\\s*)*(SELECT|ASK|CONSTRUCT|DESCRIBE)" ;
         sh:flags     "i" ;
         # Every SPARQL 1.1 Update operation (§3). SHACL's regex is XPath's: no inline (?i), so the
         # flag is the nested shape's own sh:flags.

@@ -514,6 +514,21 @@ for (const [name, text] of [
   })
 }
 
+// The same class by the prologue's other parts: a \u escape that SPARQL decodes into the ">" that ends
+// an IRI, or into the newline that ends a comment, lets an update stand where the pattern sees prologue.
+// Every delimiter is escaped too, so no character an IRI may not hold gives the update away.
+const ESCAPED_UPDATE = '\\u003eDELETE\\u007b?s\\u003chttp://e/p\\u003e?o\\u007dWHERE\\u007b?s\\u003chttp://e/p\\u003e?o\\u007d'
+for (const [name, text] of [
+  ['an escaped ">" in a PREFIX IRI', `PREFIX a:<http://e/${ESCAPED_UPDATE}#> SELECT * {}`],
+  ['an escaped ">" in a BASE IRI', `BASE <http://e/${ESCAPED_UPDATE}#> SELECT * {}`],
+  ['an escaped newline in a comment', '# a\\u000ADELETE{?s<http://e/p>?o}WHERE{?s<http://e/p>"""\nSELECT"""}'],
+]) {
+  test(`agent#: shapes reject a named query that SPARQL reads as an update (${name})`, async () => {
+    assert.equal(await sparqlKind(text), 'update', 'the premise: a SPARQL 1.1 parser reads this as an update')
+    assert.ok((await namedQueryViolations(text)).length > 0, `NamedQueryShape passed a SPARQL Update: ${text}`)
+  })
+}
+
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {
   const { source, store } = await load('core')

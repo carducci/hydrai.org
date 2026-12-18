@@ -104,6 +104,25 @@ Review 1 left five failing tests on `review/pr-6`, merged here unchanged. All pa
 `ExampleQueryShape` (0.1, not in this change) carries the same `(?i)` pattern and the same short
 denylist. The review filed it as pre-existing (options#151), so it stays as it is here.
 
+## Fix round 2 (review of PR 6)
+
+Review 2 left three failing tests on `review/pr-6`, merged here unchanged. All pass now. The cause
+was `NamedQueryShape`'s prologue, `(PREFIX\s+\S*\s*<[^>]*>\s*)*`:
+
+- Its prefix name, `\S*`, ran over anything up to the next space, so a whole update could hide in it
+  behind a prefix named `SELECT`. A prefix name now holds no space, `:`, `<`, `>` or backslash.
+- SPARQL decodes `\u` escapes before it parses (§19.2), so an escaped `D` hid `DELETE` from the
+  denylist, and an escaped `>` or newline can end an IRI or a comment where the pattern doesn't
+  see it. The prologue now admits no backslash at all, and an IRI only the characters SPARQL's
+  IRIREF allows, less the backslash.
+- It admitted PREFIX only. SPARQL's prologue also has BASE, and a comment may stand wherever
+  whitespace may. Both are admitted now.
+
+The same class has two more routes, each now a test of its own that a SPARQL 1.1 parser
+(traqula) reads as an update: an escaped `>` ending a PREFIX or a BASE IRI, and an escaped newline
+ending a comment. With the backslash taken out of the pattern's IRI and comment classes, all three
+fail, so they hold the rule.
+
 ## 4.4 `openspec validate`
 
 ```
