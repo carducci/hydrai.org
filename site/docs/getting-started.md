@@ -14,7 +14,7 @@ The [generic agent](/agent/) runs entirely in your browser. Point it at any conf
 
 The agent learns everything it knows about the API at runtime from the documents that API publishes. There is no vendor hostname, namespace, or term baked into it. When the API advertises HydrAI orientation terms (a `greeting`, some `exampleQuery` seeds), the agent folds them into its prompt, **fail-closed**: an unverified greeting is quarantined as untrusted data, and example queries are offered as candidates routed through the client's query gates, never auto-executed.
 
-<div class="note"><strong>What “generic” means here.</strong> The agent drives a generic hypermedia client (a browser for machines) with five constant controls (<code>follow</code>, <code>search_collection</code>, <code>get_resource</code>, <code>invoke</code>, <code>sparql</code>), identical for every Hydra API. Capability arrives as content in the API's responses, not as a bespoke tool surface.</div>
+<div class="note"><strong>What “generic” means here.</strong> The agent drives a generic hypermedia client (a browser for machines) with five constant controls (<code>follow</code>, <code>search_collection</code>, <code>get_resource</code>, <code>invoke</code>, <code>sparql</code>), identical for every Hydra API. Capability arrives as content in the API's responses, not as a bespoke tool surface; an API's own tools are resources the agent finds and follows, and the agent looks for one before it writes a query.</div>
 
 ## 2. Run the client and MCP server locally
 
@@ -40,7 +40,16 @@ You *add a few declarations* to what your API already publishes; nothing gets re
 
 - a **greeting** on the entry point: identity and cross-cutting conventions, within the 500-character cap;
 - a handful of **example queries**: `(intent, queryText, overEndpoint)` tuples for common questions;
+- a **toolbox** named from the entry point with `hydrai:toolbox`, holding the API's [tools](/docs/tools/) (the queries you would otherwise explain in prose, published as [named queries](/docs/named-query/)), so an agent that has the entry point has the tools;
 - consequence semantics on the risky operations, as those terms land.
+
+```json
+{
+  "@id": "/Api/",
+  "hydrai:greeting": "…",
+  "hydrai:toolbox": { "@id": "/toolbox", "@type": ["hydrai:Toolbox", "hydra:Collection"] }
+}
+```
 
 Everything expands through the curated `@context`, so `greeting`, `exampleQuery`, and `sparqlEndpoint` each resolve to the right vocabulary's canonical IRI. A HydrAI-described API is still a plain Hydra API: an agent that has never heard of HydrAI still works against it.
 

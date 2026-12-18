@@ -2,7 +2,7 @@
 
 **A one-stop-shop vocabulary for domain-agnostic, agent-friendly hypermedia APIs, with a reference implementation.**
 
-[`hydrai.org`](https://hydrai.org/) · version **0.1** · status: **early, under active development** · a community effort
+[`hydrai.org`](https://hydrai.org/) · version **0.2** · status: **early, under active development** · a community effort
 
 HydrAI makes a [Hydra](https://www.hydra-cg.com/)/JSON-LD API legible and safe for LLM agents. It is a
 *conservative superset* of Hydra core: everything Hydra can express, plus the handful of things an
@@ -11,12 +11,20 @@ instead of a dozen you have to assemble yourself. It describes *how to interact*
 what a particular API is about, so it stays domain-agnostic; your entities keep their own vocabulary
 and ride in on your API's own context.
 
+An agent gets **tools** as well as resources: capabilities described as linked data, which it calls
+instead of re-deriving the same work, so it spends fewer tokens and repeats a workflow exactly where it
+would otherwise improvise one. Agents define their own tools (a report, a briefing, a lookup), and a
+tool is portable: any agent in any environment that reads hydrAI can find it and use it. Tools live in
+a **toolbox** that is itself part of the graph, so an agent finds them by walking toolboxes, by
+category, or by querying. A stored query ([`NamedQuery`](https://hydrai.org/docs/named-query/)) is
+the first kind of tool; the vocabulary leaves room for templates, plans, and code the client runs.
+
 This repository is the HydrAI monorepo: the **vocabulary**, the **site** at
 [hydrai.org](https://hydrai.org/), and the **example tools** (a generic Hydra client that is both a
 hosted browser agent and an MCP server).
 
-> **In one line:** Hydra was designed for machines that *navigate*. Agents *reason in examples* and
-> *plan and act*. HydrAI is Hydra for the agent generation. The name is a portmanteau of
+> **In one line:** Hydra was designed for machines that *navigate*. Agents *reason in examples*,
+> *plan and act*, and *reuse their tools*. HydrAI is Hydra for the agent generation. The name is a portmanteau of
 > **Hy**permedia-**Dr**iven **AI** (and it reads as "Hydra I").
 
 Read the vision and docs at [hydrai.org/docs](https://hydrai.org/docs/).
@@ -65,7 +73,9 @@ The namespace is partitioned by **who governs each term**, so it can never spraw
 dozen-vocabulary problem it exists to solve.
 
 - **[`ns/agent#`](https://hydrai.org/ns/agent)** (*invention*). The agentic terms HydrAI owns
-  outright, minted only at the gap (a `greeting`, `exampleQuery`, and friends). Authored in
+  outright, minted only at the gap (a `greeting`, `exampleQuery`, tools, toolboxes, and
+  categories). Where DCAT, SKOS, Dublin Core, or PROV already has the meaning, an `agent#` term maps
+  to it with an equivalence or subclass axiom, as schema.org does; it never names Hydra. Authored in
   `vocab/agent.ttl`.
 - **[`ns/core#`](https://hydrai.org/ns/core)** (*stewardship*). The dormant Hydra Core Vocabulary,
   mirrored via one `owl:equivalent*` axiom per term so "HydrAI ⊇ Hydra" is provable. **A formal
@@ -113,7 +123,7 @@ Node ≥ 20 and npm workspaces. From the repository root:
 npm install          # installs the site and the client workspace together
 npm run build        # agent bundle → vocabulary → site, into _site/
 npm run dev          # build once, then serve the site with live reload
-npm test             # vocabulary validation + the client conformance suite
+npm test             # vocabulary validation, the style check, and the client conformance suite
 ```
 
 | Script | Does |
@@ -123,6 +133,7 @@ npm test             # vocabulary validation + the client conformance suite
 | `npm run build:vocab` | emit the machine representations → `vocab/dist/ns` |
 | `npm run build:site`  | run Eleventy → `_site` |
 | `npm run test:vocab`  | parse the ontologies and assert purity + Hydra bijection (`node --test`) |
+| `npm run test:style`  | check reader-facing prose against `STYLE.md`'s mechanical rules (`node --test`) |
 
 CI (`.github/workflows/ci.yml`) runs the full build and both test suites on every push and PR.
 

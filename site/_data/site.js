@@ -17,7 +17,7 @@ export default {
   // The broader semantic-layer thesis lives off this site; HydrAI only breadcrumbs to it.
   bigPicture: 'https://semantic.training',
   bigPictureLabel: 'the semantic-layer thesis',
-  version: '0.1',
+  version: '0.2',
   nav: [
     { text: 'Docs', url: '/docs/' },
     { text: 'Vocabulary', url: '/ns/agent' },

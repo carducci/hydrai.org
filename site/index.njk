@@ -12,7 +12,9 @@ description: HydrAI is an opinionated companion vocabulary that makes a Hydra/JS
     HydrAI is an opinionated companion vocabulary that makes a
     <a href="https://www.hydra-cg.com/">Hydra</a>/JSON-LD API legible and safe for LLM agents.
     It is a conservative superset of Hydra core, with a generic client and MCP server as the
-    reference implementation.
+    reference implementation. An agent gets <a href="/docs/tools/">tools</a> as well as resources:
+    stored queries and other capabilities, described as linked data, which agents define, share,
+    and find in a toolbox that is itself part of the graph.
   </p>
   <div class="hero-cta">
     <a class="btn btn-primary" href="/agent/" target="_blank" rel="noopener">Open the agent demo <span aria-hidden="true">↗</span><span class="sr-only"> (opens in a new tab)</span></a>
@@ -21,8 +23,8 @@ description: HydrAI is an opinionated companion vocabulary that makes a Hydra/JS
   </div>
   <p class="hero-oneliner">
     <strong>In one line:</strong> Hydra was designed for machines that <em>navigate</em>. Agents
-    <em>reason in examples</em> and <em>plan and act</em>. HydrAI is one vocabulary you can learn in an
-    afternoon instead of a dozen you have to assemble yourself.
+    <em>reason in examples</em>, <em>plan and act</em>, and <em>reuse their tools</em>. HydrAI is one
+    vocabulary you can learn in an afternoon instead of a dozen you have to assemble yourself.
   </p>
 </section>
 
@@ -53,7 +55,7 @@ description: HydrAI is an opinionated companion vocabulary that makes a Hydra/JS
     <div class="thesis-step">
       <span class="step-n" aria-hidden="true">3</span>
       <h3>Hand agents a web</h3>
-      <p>A generic agent connects with one fact, the entry-point URL, and discovers the rest. No prompt, no custom tooling. Self-describing interoperability: a web for agents.</p>
+      <p>A generic agent connects with one fact, the entry-point URL, and discovers the rest, its tools included. The queries it works out, it publishes as tools any agent can find and run. Build webs, not silos.</p>
     </div>
   </div>
   <p style="text-align:center;margin-top:1.8rem;"><a href="/docs/vision/">Where HydrAI fits →</a></p>
@@ -68,10 +70,10 @@ description: HydrAI is an opinionated companion vocabulary that makes a Hydra/JS
     <h2>The agent arrived after the spec did</h2>
     <p>
       Hydra is a beautiful piece of work built for generic hypermedia clients. An LLM agent is a
-      different consumer with two needs Hydra never had to serve.
+      different consumer with three needs Hydra never had to serve.
     </p>
   </div>
-  <div class="grid cols-2">
+  <div class="grid cols-3">
     <div class="card">
       <span class="card-ic">◆</span>
       <h3>It learns from examples</h3>
@@ -86,6 +88,15 @@ description: HydrAI is an opinionated companion vocabulary that makes a Hydra/JS
       <p>
         Before firing an operation, an agent wants to know whether it is reversible, expensive, or
         idempotent. Hydra describes an operation's method, input, and output, and stops.
+      </p>
+    </div>
+    <div class="card">
+      <span class="card-ic">⚒</span>
+      <h3>It reuses what it worked out</h3>
+      <p>
+        An agent that writes the same query every Monday pays for it every Monday. Published as a
+        <a href="/docs/named-query/">named query</a> in a <a href="/docs/toolboxes/">toolbox</a>, it
+        runs in one request, the same way, for any agent that finds it.
       </p>
     </div>
   </div>
@@ -115,7 +126,7 @@ description: HydrAI is an opinionated companion vocabulary that makes a Hydra/JS
     <div class="card">
       <span class="card-ic">☺</span>
       <h3>Agent-native</h3>
-      <p>Greeting, example queries, and action semantics: the affordances agents actually need.</p>
+      <p>A greeting, example queries, and tools in toolboxes: the affordances agents actually need.</p>
     </div>
     <div class="card">
       <span class="card-ic">❋</span>
@@ -147,7 +158,12 @@ description: HydrAI is an opinionated companion vocabulary that makes a Hydra/JS
         agent learns from. It is executable, so a client never runs it verbatim; it is a candidate
         routed through the client's own query gates.
       </p>
-      <p><a href="/ns/agent">See the full 0.1 vocabulary →</a></p>
+      <p>
+        A <strong>named query</strong>: a query the server stores and runs at a name, so an agent calls
+        it instead of writing it again. It is a <a href="/docs/tools/">tool</a>, found in a toolbox by
+        what it is for.
+      </p>
+      <p><a href="/ns/agent">See the full {{ site.version }} vocabulary →</a></p>
     </div>
     <div>
       <div class="code-sample">
@@ -183,14 +199,15 @@ hydrai:GreetingShape a sh:NodeShape ;
     <p>Where the standards leave a choice, HydrAI makes one, states why, and proves it in working code.</p>
   </div>
   <div class="opinions">
-    <div class="opinion"><div><h3>A hypermedia API is a UI for agents</h3><p>The web gave humans one browser and delivered every site's capability as content. Give agents the same: a generic client, with capability carried by the API's responses rather than bespoke per-API tools.</p></div></div>
-    <div class="opinion"><div><h3>Mint only at the gap; reuse everything else</h3><p>A term enters HydrAI only when no standard says it and a real client already needs it. Every term carries a “why not the existing thing.”</p></div></div>
+    <div class="opinion"><div><h3>A hypermedia API is a UI for agents</h3><p>The web gave humans one browser and delivered every site's capability as content. Give agents the same: a generic client, with capability carried by the API's responses rather than a bespoke tool surface per API.</p></div></div>
+    <div class="opinion"><div><h3>Mint only at the gap; reuse everything else</h3><p>A term enters HydrAI only when a real client already needs it. Where a standard has the meaning, HydrAI's term maps to it, as schema.org's do. Every term carries a “why not the existing thing.”</p></div></div>
+    <div class="opinion"><div><h3>Example queries teach; tools serve</h3><p>An example is learned from; a tool is run as it is. A class if it changes how you call a tool, a category if it changes how you find it.</p></div></div>
     <div class="opinion"><div><h3>Learn one vocabulary, not a dozen</h3><p>A single curated context maps friendly terms to the canonical IRIs of Hydra, SHACL, VoID, and HydrAI's own additions.</p></div></div>
     <div class="opinion"><div><h3>Steward the orphans; reference the living</h3><p>HydrAI mirrors dormant Hydra via equivalence axioms; it merely references the vocabularies that are still maintained.</p></div></div>
     <div class="opinion"><div><h3>Refuse, don't warn</h3><p>Invalid input is rejected with an honest error, not silently coerced. A constraint that can be ignored is not a constraint.</p></div></div>
     <div class="opinion"><div><h3>Untrusted by default; signing is authenticity, not authority</h3><p>Even a signed greeting is data, never a command. Executable examples run only through the client's own gates.</p></div></div>
   </div>
-  <p style="text-align:center;margin-top:1.6rem;"><a href="/docs/opinions/">All nine opinions →</a></p>
+  <p style="text-align:center;margin-top:1.6rem;"><a href="/docs/opinions/">All ten opinions →</a></p>
 </section>
 
 <div class="divider"></div>

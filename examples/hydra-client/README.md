@@ -11,6 +11,13 @@ declares, pagination state, live value sets. The per-affordance projection still
 registry behind `invoke` and as the dispatch gate's checklist, never as tool definitions on the
 wire.
 
+An API's own [tools](https://hydrai.org/docs/tools/) (stored queries, in hydrAI 0.2) are content
+in the same way: resources in a toolbox the entry point names, or tools a collection links. The
+`sparql` control's description and the orchestration prompt tell the model to look for a tool there
+before it writes a query, and to publish a query it will run again. `search_collection` leaves a
+parameter whose default is a run-time value (a `hydrai:RunTimeValue`, such as an API's "today")
+unset, so the server resolves it.
+
 Two invariants carry most of the weight:
 
 > Above the graph layer there is no JSON. Above the execution layer there are no URLs.

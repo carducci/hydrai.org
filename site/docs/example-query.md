@@ -37,6 +37,19 @@ Few-shot is how an agent orients. `exampleQuery` is the hypermedia-native way to
 ] .
 ```
 
+## Documenting a collection
+
+A collection's documentation SHOULD offer example queries that show its members in SPARQL:
+
+- **one equivalent to the listing:** the query that returns what a `GET` on the collection returns;
+- **one twin per `hydra:search` template:** for each way the collection can be searched, the query that searches it the same way.
+
+An agent that reads the collection's documentation then knows two ways to the same members, and can go from following links to asking the graph without guessing at the shape of the data.
+
+## Example queries teach; tools serve
+
+An example query is there to be learned from, and the agent writes its own query from it. A [tool](/docs/tools/) is there to be used: a [`NamedQuery`](/docs/named-query/) is run as it is, by the server. `ExampleQuery` and its terms are unchanged in 0.2. Whether an example query is itself a kind of tool is an open question on [GitHub Discussions]({{ site.discussions }}).
+
 ## Executable content is never run verbatim
 
 An `exampleQuery` is **executable**, and that is exactly why a consumer never runs it as-is. It is a *candidate* routed through the consumer's own query gates and executed only under the consumer's own authority. The `ExampleQueryShape` above is **coarse, defence-in-depth** structural validation: it requires a read verb, forbids the obvious mutation keywords, caps length, and types the endpoint.

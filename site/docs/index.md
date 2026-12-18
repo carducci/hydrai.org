@@ -10,13 +10,13 @@ description: HydrAI documentation. An opinionated companion vocabulary that make
 
 HydrAI is deliberately opinionated. Where the standards leave a choice, it makes one, states why, and gives you a working reference implementation that proves it. If you want the raw, unopinionated stack, it is all still there underneath; HydrAI only ever *adds*, and every borrowed term points back to its source.
 
-> **In one line:** Hydra was designed for machines that *navigate*. Agents *reason in examples* and *plan and act*. HydrAI is Hydra for the agent generation.
+> **In one line:** Hydra was designed for machines that *navigate*. Agents *reason in examples*, *plan and act*, and *reuse their [tools](/docs/tools/)*. HydrAI is Hydra for the agent generation.
 
 ## Where to go next
 
 - **[The vision](/docs/vision/)**: why semantically grounded data is the mechanism for safe, accurate AI, and how HydrAI extends that semantic layer to the surface agents act through.
 - **[Getting started](/docs/getting-started/)**: connect the hosted agent to a Hydra API, or wire up the MCP server, in a few minutes.
-- **[The nine opinions](/docs/opinions/)**: the stances baked into the vocabulary, and the reasons for them.
+- **[The ten opinions](/docs/opinions/)**: the stances baked into the vocabulary, and the reasons for them.
 - **[Vocabulary design note](/docs/vocabulary/)**: the full design rationale: the earned-term test, the namespace architecture, and the wire posture.
 - **[Browse the namespace](/ns/agent)**: the published `agent#` vocabulary, in HTML, Turtle, and JSON-LD.
 

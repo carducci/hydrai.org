@@ -19,6 +19,10 @@ Six tools, identical for every API and every session:
 
 Capability arrives as *content* (the map is `connect`'s result), never as tool-surface differences. The tool descriptions are imported verbatim from the runtime, so the browser agent and the server cannot drift.
 
+## An API's tools are content too
+
+An API's own [tools](/docs/tools/) (a [named query](/docs/named-query/), say) do not become MCP tools. They are resources in the API's [toolbox](/docs/toolboxes/), and the agent reaches them with the same five: `follow` to the toolbox from the entry point, or to the tools a collection links with `hydrai:affordance`, then `get_resource` on the tool's result. Before the `sparql` control writes a query, its description tells the agent to look there first, and to publish a query it will run again. A new tool on the API is available to the agent the moment it is published, with nothing to reconfigure.
+
 <div class="note"><strong>Session state rides the handle.</strong> <code>connect</code> composes a session and stores it in a bounded, idle-evicting store; a lost handle refuses toward reconnection and names the entry point it was minted for. Tokens come from <code>HYDRA_MCP_TOKEN</code> (preferred) or a <code>connect</code> argument, and never appear in a handle, result, or log.</div>
 
 ## Refusals are results

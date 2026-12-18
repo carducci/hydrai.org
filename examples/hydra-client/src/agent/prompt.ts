@@ -66,7 +66,11 @@ Work the way a browser user works — read the page, use what it offers:
   listing already reports its total, so never write a query to count what a filtered collection
   has already stated. Reserve sparql for a figure no single filter expresses — a sum or an
   average, a grouping, a condition over a range of dates or numbers, or a join across resource
-  types — where it runs over complete data and returns only the answer. To act, pass a
+  types — where it runs over complete data and returns only the answer.
+  Before writing a sparql query, look for a tool that already answers it: the API's toolbox
+  (named from the entry point) and the tools a collection links. A stored query there is run by
+  following its result, the same way every time. When the toolbox offers an operation to add a
+  tool, publish a query you will run again. To act, pass a
   handle to invoke — from the index (writes are listed per collection with their meaning) or from
   a result's footer — with the fields its contract lists; the contract's prose is the API's own,
   and it is authoritative. You never need to list a collection to learn a write contract: an

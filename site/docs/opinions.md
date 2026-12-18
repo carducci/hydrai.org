@@ -1,20 +1,20 @@
 ---
 layout: doc.njk
-title: The nine opinions
+title: The ten opinions
 description: The stances baked into the HydrAI vocabulary, and the reasons for them.
 ---
 
-# The nine opinions
+# The ten opinions
 
 <p class="lede">These are the stances baked into the vocabulary. They are the reason it is called <em>opinionated</em>.</p>
 
 ### 1. A hypermedia API is a UI for agents
 
-The web gave humans a universal interface: one browser, a handful of constant controls, and every site's capability delivered as content on the page. An agent should get the same deal: it drives a generic hypermedia client the way you drive a browser, with capability carried by the API's responses rather than by bespoke per-API tools. The machine does the driving, with the same powers HTML and the web gave people. HydrAI is the vocabulary that lets responses carry that capability.
+The web gave humans a universal interface: one browser, a handful of constant controls, and every site's capability delivered as content on the page. An agent should get the same deal: it drives a generic hypermedia client the way you drive a browser, with capability carried by the API's responses rather than by a bespoke tool surface for each API. The machine does the driving, with the same powers HTML and the web gave people. HydrAI is the vocabulary that lets responses carry that capability, and that includes the API's [tools](/docs/tools/): they arrive as resources the agent finds and follows, not as new controls.
 
 ### 2. Mint only at the gap; reuse everything else
 
-A term enters HydrAI only when no existing standard says it *and* a real client already needs it. Every term's definition carries a "why not the existing thing." If VoID, SHACL, or Hydra already says it, HydrAI points at them; it does not re-say it.
+A term enters HydrAI only when a real client already needs it, and HydrAI invents meaning only where no existing standard has it. Every term's definition carries a "why not the existing thing." Where a standard already has the meaning (a DCAT catalogue, a SKOS concept), HydrAI's term says so with an equivalence or subclass axiom, as schema.org does, so a client that knows the standard knows the term. HydrAI never re-says Hydra; it [stewards](/docs/vocabulary/) it.
 
 ### 3. Learn one vocabulary, not a dozen
 
@@ -43,6 +43,10 @@ HydrAI never contradicts Hydra core. An agent that has never heard of HydrAI sti
 ### 9. Untrusted by default; signing is authenticity, not authority
 
 A greeting and an example query are content a server injects into an agent, the prompt-injection surface. HydrAI's answer is a client posture rather than per-term typing; injection rides on ordinary data too, so you cannot type your way to safety. All server content is untrusted by default, and a verifiable proof upgrades a value's *attribution*, never its *authority*. Even a signed greeting is data, never a command. Nothing a server sends is ever obeyed; executable examples run only through the client's own gates, under the client's own authority.
+
+### 10. Example queries teach; tools serve
+
+An [example query](/docs/example-query/) is there to be learned from: the agent reads it and writes its own. A [tool](/docs/tools/) is there to be used: a [named query](/docs/named-query/) runs as it is, on the server, the same way every time. And among tools, **a class if it changes how you call it, a category if it changes how you find it.** A saved report is a `NamedQuery` whose `theme` is `report`, not a new kind of tool; purposes multiply and blur, and a [category](/docs/toolboxes/#categories) can grow with them where a class cannot.
 
 ---
 

@@ -6,6 +6,9 @@
 @prefix sh:      <http://www.w3.org/ns/shacl#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix cc:      <http://creativecommons.org/ns#> .
+@prefix dcat:    <http://www.w3.org/ns/dcat#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
 
 # =============================================================================
 # HydrAI — agent# (the invention layer)
@@ -16,15 +19,22 @@
 # / owl:equivalentProperty) and the curated @context are separate artifacts, added
 # at the "extract" phase (see docs/hydrai-vocabulary.md §13).
 #
-# 0.1 — DRAFT. Terms are minted term-by-term, each with a reference consumer, and
+# 0.2 — DRAFT. Terms are minted term-by-term, each with a reference consumer, and
 # refined by real-world implementation. Term IRIs are stable across versions; the
-# version lives here on the ontology, never in a term IRI.
+# version lives here on the ontology, never in a term IRI. 0.1 gave agents a
+# greeting and example queries; 0.2 adds tools, toolboxes, categories, run-time
+# values and cache policy.
+#
+# Mapping, as schema.org maps its own: an agent# term is owl:equivalentClass or
+# owl:equivalentProperty to another vocabulary's term when the meaning is the
+# same, and rdfs:subClassOf or rdfs:subPropertyOf it when the agent# term is
+# narrower. The agent# term is always the subject, and Hydra is never named here.
 # =============================================================================
 
 <https://hydrai.org/ns/agent>
     a               owl:Ontology ;
     dcterms:title   "HydrAI — agent# (invention layer)" ;
-    owl:versionInfo "0.1" ;
+    owl:versionInfo "0.2" ;
     dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
     rdfs:seeAlso    <https://hydrai.org/> ;
     rdfs:comment    """The agentic terms Hydra core structurally cannot express, minted at the gap.
@@ -129,4 +139,497 @@ NOT and CANNOT catch SERVICE-clause exfiltration; execution containment is the r
         sh:pattern   "^\\s*(SELECT|ASK|CONSTRUCT|DESCRIBE)" ;
         sh:flags     "i" ;
         sh:not [ sh:pattern "(?i)\\b(INSERT|DELETE|DROP|CLEAR|LOAD|CREATE)\\b" ] ;
+    ] .
+
+
+# ── Tools ────────────────────────────────────────────────────────────────────
+# A class says how a tool is called; a category (theme) says how it is found.
+
+hydrai:Tool
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "tool" ;
+    rdfs:subClassOf dcat:DataService ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ,
+                    <https://www.w3.org/2019/wot/td#ActionAffordance> ,
+                    <https://schema.org/potentialAction> ;
+    rdfs:comment    """Anything an agent can use to act or to learn, described as data: an intent, a
+label, a creator, its parameters, what it yields, and a cache policy. runBy says who executes it, and
+the safety posture follows the runner, not the class. Every tool is a data service in DCAT's sense; not
+every data service is an agent's tool.""" .
+
+hydrai:QueryTool
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "query tool" ;
+    rdfs:subClassOf hydrai:Tool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ;
+    rdfs:comment    """A tool an agent uses to learn: it answers a question about data and changes
+nothing. A broad class; its subclasses say how it is called.""" .
+
+hydrai:SearchTool
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "search tool" ;
+    rdfs:subClassOf hydrai:QueryTool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ;
+    rdfs:comment    """A query tool called by filling a search template: a Hydra search template
+described as a tool, which a server types with both classes. resultClass says what following it
+yields.""" .
+
+hydrai:SparqlTool
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "SPARQL tool" ;
+    rdfs:subClassOf hydrai:QueryTool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ;
+    rdfs:comment    """A query tool called by running SPARQL: its queryText, over the endpoint named by
+overEndpoint.""" .
+
+hydrai:NamedQuery
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "named query" ;
+    rdfs:subClassOf hydrai:SparqlTool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/named-query> ;
+    rdfs:comment    """A SPARQL query a server stores and publishes at a name, after the Named Query
+pattern (Brian Sletten, Resource-Oriented Architectures: Patterns for Webs of Data). It is addressed by
+a hash of its behaviour, so changing it makes a new resource, linked to the one it replaces by
+revisionOf; result names the resource that runs it. A named query is runBy Server: the server runs it
+under the caller's authority, through the same execution containment as an ad-hoc query, because the
+stored text is never trusted. A server publishing a named query SHALL parse its queryText with a
+SPARQL 1.1 parser and refuse it unless it parses as a query (SELECT, ASK, CONSTRUCT or DESCRIBE), and
+SHOULD run it once before storing it.""" .
+
+hydrai:TransformTool
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "transform tool" ;
+    rdfs:subClassOf hydrai:Tool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ;
+    rdfs:comment    """A tool that turns what it is given into something else, rather than asking a
+dataset a question.""" .
+
+hydrai:Template
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "template" ;
+    rdfs:subClassOf hydrai:TransformTool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ;
+    rdfs:comment    """A transform tool that renders data into a document. Named so a tool can be typed
+a template; what a template consumes, produces and is rendered by is later work.""" .
+
+hydrai:Runner
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "runner" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ;
+    rdfs:comment    "Who executes a tool. Its instances are Server and Client." .
+
+hydrai:Server
+    a               hydrai:Runner, owl:NamedIndividual ;
+    rdfs:label      "server" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The server that offers the tool executes it, under the caller's authority. The
+client sends the parameters and reads the result.""" .
+
+hydrai:Client
+    a               hydrai:Runner, owl:NamedIndividual ;
+    rdfs:label      "client" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/safety> ;
+    rdfs:comment    """The client executes the tool's content itself. That content comes from a server,
+so it is untrusted: an agent never runs client-run content verbatim, whatever the tool's class. It is a
+candidate the client routes through its own gates and executes, if at all, under its own authority.""" .
+
+hydrai:runBy
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "run by" ;
+    rdfs:domain     hydrai:Tool ;
+    rdfs:range      hydrai:Runner ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/tools> ;
+    rdfs:comment    """Who executes a tool: Server or Client. The safety posture hangs on it, not on
+the tool's class: a tool runBy Client is content the agent never runs verbatim.""" .
+
+hydrai:result
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "result" ;
+    rdfs:domain     hydrai:Tool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The resource that runs a tool: a client requests it, with the tool's parameters,
+to get the tool's output.""" .
+
+hydrai:resultClass
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "result class" ;
+    rdfs:domain     hydrai:Tool ;
+    rdfs:range      rdfs:Class ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The class of what using a tool yields, so a client knows where a link leads
+before it follows it: a search tool whose result class is Toolbox yields a toolbox.""" .
+
+hydrai:revisionOf
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "revision of" ;
+    owl:equivalentProperty prov:wasRevisionOf ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The tool this one revises. A tool addressed by a hash of its behaviour, such as a
+named query, becomes a new resource when it changes; revisionOf links it to its predecessor.""" .
+
+hydrai:creator
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "creator" ;
+    owl:equivalentProperty dcterms:creator ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "The agent (a person, an organization, or software) that made a tool." .
+
+
+# ── Toolboxes ────────────────────────────────────────────────────────────────
+# Curated (writable) and derived (computed) toolboxes are one class: a server
+# tells them apart by the operations it advertises on each.
+
+hydrai:Toolbox
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "toolbox" ;
+    rdfs:subClassOf dcat:Catalog ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """A catalogue of tools: it holds tools, and toolboxes of tools, through tool. A
+toolbox is linked data, so an agent finds a tool in it by walking it, by category, or by querying it.
+Whether a toolbox is curated (writable) or derived (computed) is said by the operations a server
+advertises on it.""" .
+
+hydrai:tool
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "tool" ;
+    rdfs:subPropertyOf dcat:service ;
+    rdfs:domain     hydrai:Toolbox ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    "A tool, or a toolbox of tools, that a toolbox holds." .
+
+hydrai:toolbox
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "toolbox" ;
+    rdfs:range      hydrai:Toolbox ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    "The root toolbox of an API, named from its entry point." .
+
+hydrai:affordance
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "affordance" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """Links a class or a collection to a tool that applies to it, or to a toolbox of
+such tools. An API's documentation stays the same for every caller when it links a derived toolbox
+here rather than listing one caller's tools.""" .
+
+hydrai:appliesTo
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "applies to" ;
+    rdfs:domain     hydrai:Tool ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """The class or collection a tool applies to: the converse of affordance, stated on
+the tool.""" .
+
+
+# ── Categories ───────────────────────────────────────────────────────────────
+# A category says how a tool is found; a class says how it is called. A saved
+# report is a NamedQuery whose theme is report, not a ReportTool.
+
+hydrai:Category
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "category" ;
+    owl:equivalentClass skos:Concept ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """A category a tool is found by, such as report or lookup. It says what a tool is
+for, never how it is called.""" .
+
+hydrai:CategoryScheme
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "category scheme" ;
+    owl:equivalentClass skos:ConceptScheme ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """A set of categories. HydrAI seeds one, purposes; an API declares its own and
+links its categories to the seed with broader.""" .
+
+hydrai:broader
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "broader" ;
+    owl:equivalentProperty skos:broader ;
+    rdfs:domain     hydrai:Category ;
+    rdfs:range      hydrai:Category ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """A category this one narrows. An API's weekly-sales category is broader report, so
+an agent looking for reports finds its tools too.""" .
+
+hydrai:inScheme
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "in scheme" ;
+    owl:equivalentProperty skos:inScheme ;
+    rdfs:range      hydrai:CategoryScheme ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "The category scheme a category belongs to." .
+
+hydrai:theme
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "theme" ;
+    owl:equivalentProperty dcat:theme ;
+    rdfs:range      hydrai:Category ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    "A category of a tool: what it is for, and so how an agent finds it." .
+
+hydrai:purposes
+    a               hydrai:CategoryScheme, owl:NamedIndividual ;
+    rdfs:label      "purposes" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/toolboxes> ;
+    rdfs:comment    """HydrAI's seed category scheme: what a tool is for. Four categories every API can
+share, and extend with broader, so a cross-API agent finds every report.""" .
+
+hydrai:report
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "report" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """A tool that summarizes data for a person to read: totals, trends, and lists over
+a period or a scope.""" .
+
+hydrai:briefing
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "briefing" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """A tool that gathers what someone needs to know before acting: the current state
+of a matter, a meeting, or a day.""" .
+
+hydrai:lookup
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "lookup" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "A tool that finds a particular resource, or a fact about one, from what is known of it." .
+
+hydrai:export
+    a               hydrai:Category, owl:NamedIndividual ;
+    rdfs:label      "export" ;
+    hydrai:inScheme hydrai:purposes ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "A tool that yields data in bulk, in a form another system takes in." .
+
+
+# ── Parameters and run-time values ───────────────────────────────────────────
+# HydrAI defines the mechanism, never an instance: what "today" means, and in
+# whose time zone, is the API's to declare.
+
+hydrai:valueType
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "value type" ;
+    rdfs:range      rdfs:Class ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/run-time-values> ;
+    rdfs:comment    """The type of a parameter's value: an XSD datatype such as xsd:date, or
+rdfs:Resource when the value is an IRI.""" .
+
+hydrai:default
+    a               rdf:Property ;
+    rdfs:label      "default" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/run-time-values> ;
+    rdfs:comment    """The value a parameter takes when the caller gives none: a literal, or an IRI.
+When it is a RunTimeValue, the server resolves it as it serves the request, and a client leaves the
+parameter unset rather than inventing a value for it.""" .
+
+hydrai:RunTimeValue
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "run-time value" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/run-time-values> ;
+    rdfs:comment    """A value, named by an IRI, that a server resolves when it serves a request: a date,
+an instant. HydrAI declares none; an API declares its own (today, the start of the week) and says what
+each means.""" .
+
+
+# ── Cache policy ─────────────────────────────────────────────────────────────
+# Stated as terms; a server answers it as HTTP headers, and may narrow it.
+
+hydrai:CachePolicy
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "cache policy" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/cache-policy> ;
+    rdfs:comment    """Who may store a tool's result, and for how long it may be reused. A server
+answers the policy as HTTP caching headers (RFC 9111, RFC 5861); it may narrow the policy, and says so
+when it does.""" .
+
+hydrai:cachePolicy
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "cache policy" ;
+    rdfs:domain     hydrai:Tool ;
+    rdfs:range      hydrai:CachePolicy ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/cache-policy> ;
+    rdfs:comment    "The cache policy of a tool's result." .
+
+hydrai:CacheScope
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "cache scope" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/cache-policy> ;
+    rdfs:comment    "Who may store a result. Its instances are PrivateCache, SharedCache and NoStore." .
+
+hydrai:cacheScope
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "cache scope" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:range      hydrai:CacheScope ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "Who may store a result under this policy." .
+
+hydrai:PrivateCache
+    a               hydrai:CacheScope, owl:NamedIndividual ;
+    rdfs:label      "private cache" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """Only the caller's own cache may store the result, never a cache shared between
+callers: the private response directive of RFC 9111.""" .
+
+hydrai:SharedCache
+    a               hydrai:CacheScope, owl:NamedIndividual ;
+    rdfs:label      "shared cache" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """Any cache may store the result, including one shared between callers: the public
+response directive of RFC 9111.""" .
+
+hydrai:NoStore
+    a               hydrai:CacheScope, owl:NamedIndividual ;
+    rdfs:label      "no store" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "No cache may store the result: the no-store response directive of RFC 9111." .
+
+hydrai:maxAge
+    a               rdf:Property, owl:DatatypeProperty ;
+    rdfs:label      "max age" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:range      xsd:duration ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """How long a stored result stays fresh: the max-age response directive of RFC 9111,
+stated as a duration rather than in seconds.""" .
+
+hydrai:staleWhileRevalidate
+    a               rdf:Property, owl:DatatypeProperty ;
+    rdfs:label      "stale while revalidate" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:range      xsd:duration ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """How long after it goes stale a stored result may still be served while the cache
+fetches a fresh one: the stale-while-revalidate directive of RFC 5861, stated as a duration.""" .
+
+hydrai:expiresAt
+    a               rdf:Property ;
+    rdfs:label      "expires at" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """When a stored result goes stale: the Expires header field of RFC 9111. Its value
+is an xsd:dateTime, or a RunTimeValue the server resolves (the end of today, in the API's time zone).""" .
+
+
+# ── Shapes for tools ─────────────────────────────────────────────────────────
+# Coarse structural constraints, like ExampleQueryShape: defence in depth, never
+# a safety guarantee. A server runs a named query under the caller's authority,
+# through its execution containment, whatever the shape says.
+
+hydrai:ToolShape
+    a               sh:NodeShape ;
+    rdfs:comment    """A tool states its intent in a line, names at most one runner, and has at most
+one cache policy and one result class.""" ;
+    sh:targetClass  hydrai:Tool ;
+    sh:property [
+        sh:path      hydrai:intent ;
+        sh:datatype  xsd:string ;
+        sh:maxLength 140 ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:runBy ;
+        sh:in        ( hydrai:Server hydrai:Client ) ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:cachePolicy ;
+        sh:nodeKind  sh:BlankNodeOrIRI ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:resultClass ;
+        sh:nodeKind  sh:IRI ;
+        sh:maxCount  1 ;
+    ] .
+
+hydrai:NamedQueryShape
+    a               sh:NodeShape ;
+    rdfs:comment    """A named query carries exactly one query text and is run by the server. The shape
+does not tell a read from an update: SPARQL is not a regular language, so no pattern can. The
+publishing server decides that by parsing the text with a SPARQL 1.1 parser before it stores it (see
+NamedQuery); execution containment is the wall.""" ;
+    sh:targetClass  hydrai:NamedQuery ;
+    sh:property [
+        sh:path      hydrai:queryText ;
+        sh:datatype  xsd:string ;
+        sh:minCount  1 ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:runBy ;
+        sh:hasValue  hydrai:Server ;
+        sh:minCount  1 ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:result ;
+        sh:nodeKind  sh:IRI ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:revisionOf ;
+        sh:nodeKind  sh:IRI ;
+    ] .
+
+hydrai:ToolboxShape
+    a               sh:NodeShape ;
+    rdfs:comment    "A toolbox links its tools, and the toolboxes it holds, by IRI." ;
+    sh:targetClass  hydrai:Toolbox ;
+    sh:property [
+        sh:path      hydrai:tool ;
+        sh:nodeKind  sh:IRI ;
+    ] .
+
+hydrai:CachePolicyShape
+    a               sh:NodeShape ;
+    rdfs:comment    """A cache policy has at most one scope, from the three hydrAI declares, and states
+its times as durations.""" ;
+    sh:targetClass  hydrai:CachePolicy ;
+    sh:property [
+        sh:path      hydrai:cacheScope ;
+        sh:in        ( hydrai:PrivateCache hydrai:SharedCache hydrai:NoStore ) ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:maxAge ;
+        sh:datatype  xsd:duration ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:staleWhileRevalidate ;
+        sh:datatype  xsd:duration ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:expiresAt ;
+        sh:maxCount  1 ;
     ] .

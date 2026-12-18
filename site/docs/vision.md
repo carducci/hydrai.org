@@ -28,9 +28,11 @@ This is a **web for agents**: self-describing interoperability that falls out fo
 
 ## Hydra's stable core, extended for the age of agents
 
-Hydra is a stable, robust core, essentially finished because it is a foundation. But it was built for machines that *navigate*. An agent also *reasons in examples* and *plans and acts*, and Hydra has no vocabulary for the few things those require: a greeting to orient on, worked examples to learn from, consequence semantics to plan against.
+Hydra is a stable core, essentially finished because it is a foundation: a client written against it years ago still reads an API described today. But it was built for machines that *navigate*. An agent also *reasons in examples*, *plans and acts*, and *reuses what it has worked out*, and Hydra has no vocabulary for the few things those require: a greeting to orient on, worked examples to learn from, consequence semantics to plan against, and tools to call.
 
-That gap is HydrAI: a conservative superset of Hydra core: everything Hydra says, plus the agentic last mile, minted only at the gap and always additive. The [Hydra Community Group](https://www.hydra-cg.com/) is dormant, so HydrAI [stewards the core unchanged](/docs/vocabulary/) and adds the missing terms on top.
+That last one changes what an API offers an agent. Besides resources to read, it offers [tools](/docs/tools/): a stored query today ([`NamedQuery`](/docs/named-query/)), and room in the vocabulary for templates, plans, and code the client runs. An agent calls a tool instead of re-deriving the same work, which saves tokens and turns a workflow it would improvise into one it repeats exactly. Agents define their own tools, and a tool is portable: any agent, in any environment that reads hydrAI, can find it and use it. It finds them in a [toolbox](/docs/toolboxes/), and the toolbox is a knowledge graph: an agent walks it, searches it by category, or queries it, because tools and toolboxes are data like everything else. Build webs, not silos.
+
+That gap is HydrAI, a conservative superset of Hydra core: everything Hydra says, plus the agentic last mile, minted only at the gap and always additive. The [Hydra Community Group](https://www.hydra-cg.com/) is dormant, so HydrAI [stewards the core unchanged](/docs/vocabulary/) and adds the missing terms on top.
 
 The aim is to be the **one-stop shop** for building domain-agnostic, agent-friendly hypermedia APIs: one vocabulary that covers the whole interaction surface, so you learn it once instead of assembling a dozen. It stays domain-agnostic on purpose: HydrAI describes *how to interact* with an API, never what your API is *about*, so your own entities keep their own vocabulary and ride in on your API's context.
 

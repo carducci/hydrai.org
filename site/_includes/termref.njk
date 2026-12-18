@@ -26,6 +26,9 @@
     {% if term.types.length %}<dt>type</dt><dd>{% for t in term.types %}<code>{{ t }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
     {% if term.domain %}<dt>domain</dt><dd rel="rdfs:domain" resource="{{ term.domain }}"><code>{{ term.domainCurie }}</code></dd>{% endif %}
     {% if term.range %}<dt>range</dt><dd rel="rdfs:range" resource="{{ term.range }}"><code>{{ term.rangeCurie }}</code></dd>{% endif %}
+    {%- for e in term.superTerms %}
+    <dt>{% if e.predicate == 'rdfs:subClassOf' %}subclass of{% else %}subproperty of{% endif %}</dt><dd rel="{{ e.predicate }}" resource="{{ e.iri }}"><a href="{{ e.iri }}"><code>{{ e.curie }}</code></a></dd>
+    {%- endfor %}
     {%- for e in term.equivalentTo %}
     <dt>equivalent to</dt><dd rel="{{ e.predicate }}" resource="{{ e.iri }}"><a href="{{ e.iri }}"><code>{{ e.curie }}</code></a></dd>
     {%- endfor %}
