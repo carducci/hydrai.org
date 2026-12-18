@@ -524,6 +524,18 @@ test('review: every package vocab/ and site/ code imports is declared in the roo
   assert.deepEqual(undeclared, [])
 })
 
+// Review 2 of PR 6 at 084f973: SHACL defines sh:maxLength as SPARQL's STRLEN (SHACL §4.4.2), which
+// counts characters. The shapes' checker counts JavaScript's UTF-16 code units, so an intent of 140
+// characters outside the BMP is refused here though a SHACL engine accepts it, and the "intent longer
+// than 140" case is not tested against what SHACL means by 140.
+test('agent#: shapes accept an intent of exactly 140 characters, counted as SHACL counts them (outside the BMP)', async () => {
+  const { store } = await load('agent')
+  const intent = '📈'.repeat(140)
+  assert.equal([...intent].length, 140, 'the premise: 140 characters, as SPARQL STRLEN counts them')
+  const violations = shaclViolations(store, parseStore(`${PREFIXES_TTL}\nex:t a hydrai:Tool ; hydrai:intent "${intent}" .`))
+  assert.deepEqual(violations, [])
+})
+
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {
   const { source, store } = await load('core')
