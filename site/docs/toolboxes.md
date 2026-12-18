@@ -13,7 +13,7 @@ description: A hydrAI Toolbox is a catalogue of tools, found from an API's entry
 
 A [`Toolbox`](/ns/agent#Toolbox) holds [tools](/docs/tools/), and other toolboxes, through [`tool`](/ns/agent#tool). An API names its root toolbox from its entry point with [`toolbox`](/ns/agent#toolbox), so an agent that has the entry point has the tools.
 
-DCAT 3 defines a catalogue as "a curated collection of metadata about resources," and a toolbox is one whose resources are all tools: `Toolbox` is a subclass of `dcat:Catalog`, and `tool` a subproperty of `dcat:service` ("a site or end-point that is listed in the catalog").
+DCAT 3 defines a catalogue as "a curated collection of metadata about resources," and a toolbox is one whose resources are all tools: `Toolbox` is a subclass of `dcat:Catalog`, and `tool` a subproperty of `dcat:service` ("A service that is listed in the catalog.").
 
 hydrAI never says anything about Hydra's terms, so `Toolbox` is not declared a `hydra:Collection`. A server types its toolbox with both, and a plain Hydra client pages through it like any collection:
 
