@@ -197,6 +197,33 @@ test('agent#: an API extends the seed, and a tool themed with its category is fo
   assert.deepEqual(tools, ['https://api.example/sales'])
 })
 
+test('agent#: RunTimeValue is a mechanism without instances', async () => {
+  const { store } = await load('agent')
+  const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
+  const instances = store.getQuads(null, RDF_TYPE, AGENT_NS + 'RunTimeValue', null).map((q) => q.subject.value)
+  assert.deepEqual(instances, [], 'hydrAI declares no run-time value; what "today" means is the API\'s')
+})
+
+test('agent#: every cache term names the RFC 9111 or RFC 5861 directive it means', async () => {
+  const { model } = await load('agent')
+  const directives = {
+    PrivateCache: ['private', 'RFC 9111'],
+    SharedCache: ['public', 'RFC 9111'],
+    NoStore: ['no-store', 'RFC 9111'],
+    maxAge: ['max-age', 'RFC 9111'],
+    staleWhileRevalidate: ['stale-while-revalidate', 'RFC 5861'],
+    expiresAt: ['Expires', 'RFC 9111'],
+  }
+  for (const [local, [directive, rfc]] of Object.entries(directives)) {
+    const { comment } = model.byLocal[local]
+    assert.ok(comment.includes(directive), `${local}'s comment does not name ${directive}`)
+    assert.ok(comment.includes(rfc), `${local}'s comment does not name ${rfc}`)
+  }
+  for (const local of ['maxAge', 'staleWhileRevalidate']) {
+    assert.equal(model.byLocal[local].range, 'http://www.w3.org/2001/XMLSchema#duration')
+  }
+})
+
 test('agent#: the ontology is at version 0.2', async () => {
   const { model } = await load('agent')
   assert.equal(model.ontology.version, '0.2')

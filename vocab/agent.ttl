@@ -420,3 +420,118 @@ hydrai:export
     hydrai:inScheme hydrai:purposes ;
     rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
     rdfs:comment    "A tool that yields data in bulk, in a form another system takes in." .
+
+
+# ── Parameters and run-time values ───────────────────────────────────────────
+# HydrAI defines the mechanism, never an instance: what "today" means, and in
+# whose time zone, is the API's to declare.
+
+hydrai:valueType
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "value type" ;
+    rdfs:range      rdfs:Class ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/run-time-values> ;
+    rdfs:comment    """The type of a parameter's value: an XSD datatype such as xsd:date, or
+rdfs:Resource when the value is an IRI.""" .
+
+hydrai:default
+    a               rdf:Property ;
+    rdfs:label      "default" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/run-time-values> ;
+    rdfs:comment    """The value a parameter takes when the caller gives none: a literal, or an IRI.
+When it is a RunTimeValue, the server resolves it as it serves the request, and a client leaves the
+parameter unset rather than inventing a value for it.""" .
+
+hydrai:RunTimeValue
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "run-time value" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/run-time-values> ;
+    rdfs:comment    """A value, named by an IRI, that a server resolves when it serves a request: a date,
+an instant. HydrAI declares none; an API declares its own (today, the start of the week) and says what
+each means.""" .
+
+
+# ── Cache policy ─────────────────────────────────────────────────────────────
+# Stated as terms; a server answers it as HTTP headers, and may narrow it.
+
+hydrai:CachePolicy
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "cache policy" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/cache-policy> ;
+    rdfs:comment    """Who may store a tool's result, and for how long it may be reused. A server
+answers the policy as HTTP caching headers (RFC 9111, RFC 5861); it may narrow the policy, and says so
+when it does.""" .
+
+hydrai:cachePolicy
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "cache policy" ;
+    rdfs:domain     hydrai:Tool ;
+    rdfs:range      hydrai:CachePolicy ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/cache-policy> ;
+    rdfs:comment    "The cache policy of a tool's result." .
+
+hydrai:CacheScope
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "cache scope" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/cache-policy> ;
+    rdfs:comment    "Who may store a result. Its instances are PrivateCache, SharedCache and NoStore." .
+
+hydrai:cacheScope
+    a               rdf:Property, owl:ObjectProperty ;
+    rdfs:label      "cache scope" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:range      hydrai:CacheScope ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "Who may store a result under this policy." .
+
+hydrai:PrivateCache
+    a               hydrai:CacheScope, owl:NamedIndividual ;
+    rdfs:label      "private cache" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """Only the caller's own cache may store the result, never a cache shared between
+callers: the private response directive of RFC 9111.""" .
+
+hydrai:SharedCache
+    a               hydrai:CacheScope, owl:NamedIndividual ;
+    rdfs:label      "shared cache" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """Any cache may store the result, including one shared between callers: the public
+response directive of RFC 9111.""" .
+
+hydrai:NoStore
+    a               hydrai:CacheScope, owl:NamedIndividual ;
+    rdfs:label      "no store" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    "No cache may store the result: the no-store response directive of RFC 9111." .
+
+hydrai:maxAge
+    a               rdf:Property, owl:DatatypeProperty ;
+    rdfs:label      "max age" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:range      xsd:duration ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """How long a stored result stays fresh: the max-age response directive of RFC 9111,
+stated as a duration rather than in seconds.""" .
+
+hydrai:staleWhileRevalidate
+    a               rdf:Property, owl:DatatypeProperty ;
+    rdfs:label      "stale while revalidate" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:range      xsd:duration ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """How long after it goes stale a stored result may still be served while the cache
+fetches a fresh one: the stale-while-revalidate directive of RFC 5861, stated as a duration.""" .
+
+hydrai:expiresAt
+    a               rdf:Property ;
+    rdfs:label      "expires at" ;
+    rdfs:domain     hydrai:CachePolicy ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """When a stored result goes stale: the Expires header field of RFC 9111. Its value
+is an xsd:dateTime, or a RunTimeValue the server resolves (the end of today, in the API's time zone).""" .
