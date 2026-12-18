@@ -177,3 +177,15 @@ test('style: every page under site/ and both READMEs follow STYLE.md\'s mechanic
   }
   assert.deepEqual(report, [], `\n${report.join('\n')}`)
 })
+
+// Review 2 of PR 6 at 084f973: the spec has `npm test` check STYLE.md's mechanical rules, but CI runs
+// `test:vocab` and the client's suite, never `test:style` or the root `npm test`. A page with a spaced
+// em dash passes the pull request's checks and merges, and the merge deploys it.
+test('style: CI runs the style check on every pull request', async () => {
+  const ci = await readFile(join(root, '.github/workflows/ci.yml'), 'utf8')
+  const runs = [...ci.matchAll(/^\s*run:\s*(.+)$/gm)].map((m) => m[1].trim())
+  assert.ok(
+    runs.some((run) => /\bnpm run test:style\b/.test(run) || /^npm (run )?test$/.test(run)),
+    `ci.yml never runs the style check; its steps run:\n${runs.join('\n')}`,
+  )
+})
