@@ -18,7 +18,7 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
 
 ## 2. The site
 
-- [ ] 2.1 Doc pages: tools (the tree, `runBy`, the modelling rule, the room for plans, client-run
+- [x] 2.1 Doc pages: tools (the tree, `runBy`, the modelling rule, the room for plans, client-run
   code and RPC, the cousins of design D3), named query, toolboxes and categories, run-time values,
   cache policy; each in the docs navigation and built from `agent.ttl` by the term macros.
   (documentation — design D1 to D8)
