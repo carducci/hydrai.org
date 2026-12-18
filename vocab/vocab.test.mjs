@@ -424,6 +424,54 @@ for (const [name, [ttl, expected]] of Object.entries(BAD_TOOLS)) {
   })
 }
 
+// ── Review of PR 6 ──────────────────────────────────────────────────────────────────────────────
+// SPARQL 1.1 Update (§3) lists its graph operations as INSERT DATA, DELETE DATA, DELETE/INSERT,
+// LOAD, CLEAR, CREATE, DROP, COPY, MOVE and ADD. The named-query shape's denylist stops at CREATE.
+for (const verb of ['COPY', 'MOVE', 'ADD']) {
+  test(`agent#: shapes reject a named query that ends in ${verb} (a SPARQL Update graph operation)`, async () => {
+    const { store } = await load('agent')
+    const ttl = `ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o } ; ${verb} <https://api.example/a> TO <https://api.example/b>" .`
+    const violations = shaclViolations(store, parseStore(`${PREFIXES_TTL}\n${ttl}`))
+    assert.ok(
+      violations.some((v) => /^NamedQueryShape: .* queryText matches a forbidden pattern/.test(v)),
+      `expected a forbidden-pattern violation, got ${JSON.stringify(violations)}`,
+    )
+  })
+}
+
+// A SHACL engine compiles sh:pattern with sh:flags as given; the checker above strips "(?i)" before
+// it compiles, so it passes a pattern a real engine cannot compile. SHACL's regex is XPath's, which has
+// no inline flags; JavaScript has none either ("(?i)" is an invalid group). The flag belongs in sh:flags.
+test('agent#: every sh:pattern in NamedQueryShape compiles as SHACL gives it, with its sh:flags', async () => {
+  const { store } = await load('agent')
+  const shape = AGENT_NS + 'NamedQueryShape'
+  const patterns = []
+  const collect = (node) => {
+    for (const q of store.getQuads(node, null, null, null)) {
+      if (q.predicate.value === SH + 'pattern') {
+        const flags = store.getQuads(node, SH + 'flags', null, null)[0]?.object.value ?? ''
+        patterns.push([q.object.value, flags])
+      } else if (q.object.termType === 'BlankNode') {
+        collect(q.object)
+      }
+    }
+  }
+  collect(shape)
+  assert.ok(patterns.length >= 2, `expected NamedQueryShape's patterns, found ${patterns.length}`)
+  for (const [pattern, flags] of patterns) {
+    assert.doesNotThrow(() => new RegExp(pattern, flags), `sh:pattern ${JSON.stringify(pattern)} does not compile`)
+  }
+})
+
+// Spec: a mapping is "always with the agent# term as subject"; design D3: "hydrAI never asserts anything
+// about another vocabulary's terms". PURITY checks the subject only of an equivalence axiom.
+test('agent#: PURITY fails on a subsumption with a foreign subject (dcat:DataService ⊑ hydrai:Tool)', async () => {
+  const store = await agentWith(
+    '<http://www.w3.org/ns/dcat#DataService> <http://www.w3.org/2000/01/rdf-schema#subClassOf> <https://hydrai.org/ns/agent#Tool> .',
+  )
+  assert.match(purityViolations(store).join('\n'), /dcat#DataService/)
+})
+
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {
   const { source, store } = await load('core')
