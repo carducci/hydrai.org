@@ -3,7 +3,7 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
 
 ## 1. The vocabulary
 
-- [ ] 1.1 A test listing every 0.2 term of the proposal, beside the 0.1 test; it fails first.
+- [x] 1.1 A test listing every 0.2 term of the proposal, beside the 0.1 test; it fails first.
   (TDD — design D1 to D8)
 - [ ] 1.2 The tools of design D1 and D8 in `vocab/agent.ttl`, each with a label, a comment and its
   axioms; `owl:versionInfo` 0.2. (TDD — design D1, D8)

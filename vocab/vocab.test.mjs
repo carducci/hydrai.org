@@ -78,6 +78,39 @@ test('agent#: declares the 0.1 orientation terms and shapes', async () => {
   }
 })
 
+// The 0.2 terms, by the groups of the proposal (openspec/changes/hydrai-tool-vocabulary).
+const TERMS_0_2 = {
+  tools: [
+    'Tool', 'QueryTool', 'SearchTool', 'SparqlTool', 'NamedQuery', 'TransformTool', 'Template',
+    'runBy', 'Runner', 'Server', 'Client', 'result', 'resultClass', 'revisionOf', 'creator',
+  ],
+  toolboxes: ['Toolbox', 'tool', 'toolbox', 'affordance', 'appliesTo'],
+  categories: [
+    'Category', 'CategoryScheme', 'broader', 'inScheme', 'theme',
+    'purposes', 'report', 'briefing', 'lookup', 'export',
+  ],
+  values: ['valueType', 'default', 'RunTimeValue'],
+  caching: [
+    'CachePolicy', 'cachePolicy', 'cacheScope', 'CacheScope', 'PrivateCache', 'SharedCache', 'NoStore',
+    'maxAge', 'staleWhileRevalidate', 'expiresAt',
+  ],
+  shapes: ['ToolShape', 'NamedQueryShape', 'ToolboxShape', 'CachePolicyShape'],
+}
+
+for (const [group, locals] of Object.entries(TERMS_0_2)) {
+  test(`agent#: declares the 0.2 ${group}`, async () => {
+    const { model } = await load('agent')
+    for (const local of locals) {
+      assert.ok(model.byLocal[local], `expected agent#${local} to be declared`)
+    }
+  })
+}
+
+test('agent#: the ontology is at version 0.2', async () => {
+  const { model } = await load('agent')
+  assert.equal(model.ontology.version, '0.2')
+})
+
 test('agent#: every term carries a label and a comment (invention-layer completeness)', async () => {
   const { model } = await load('agent')
   for (const term of model.terms) {
