@@ -18,6 +18,13 @@ Downstream carries a small, stable set of repo-specific adaptations, and nothing
 | `package.json` | name/scripts unchanged; dependencies mirror upstream | workspace member; root lockfile governs |
 | `test/layout.test.ts` | asserts the `dist/` contract instead of the old `AIPlayground` one | the build target changed |
 | `README.md`, this file | monorepo-oriented | public context |
+| `test/local-changes.test.ts` | present here | pins the lines below, so a sync that overwrites them fails `npm test` naming the file and the line |
+
+Four pristine files also carry hydrAI 0.2 changes made here before upstream has them:
+`src/query/tool.ts` and `src/agent/prompt.ts` (look for a tool before writing a query), and
+`test/execute.test.ts` and `test/prompt.test.ts` (the tests of those lines and of a run-time
+default). `npm run sync` would put upstream's text back over them, so `test/local-changes.test.ts`
+lists their lines and fails when one is gone. Once upstream carries them, drop the list.
 
 ## The drift risk, and why it's real
 

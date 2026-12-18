@@ -41,6 +41,7 @@ const ADAPTATIONS = new Set([
   'vite.config.ts', // dist output, base './'
   'src/ui/connection-form.ts', // empty defaultEntrypoint (no same-origin API on hydrai.org)
   'test/layout.test.ts', // asserts the dist/ contract
+  'test/local-changes.test.ts', // pins the hydrAI 0.2 lines a sync would overwrite
   'package.json', // deps reconciled below; name/scripts stay ours
   'package-lock.json', // workspace: the lockfile lives at the repo root, not here
   'README.md',
