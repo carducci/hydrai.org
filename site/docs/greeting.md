@@ -36,4 +36,4 @@ The `GreetingShape` above targets every subject of `greeting` and enforces a sin
 
 ## It is untrusted by default
 
-A greeting is content a server injects into an agent's context. It is therefore **fail-closed**: treated as untrusted third-party data, attributed and quarantined, never elevated to instruction level. A [W3C Data Integrity](https://www.w3.org/TR/vc-data-integrity/) proof, when present and verified against a trust anchor, upgrades only its *attribution*, never its *authority*. Even a verified greeting is data, never a command. See the [safety posture](/docs/safety/).
+A greeting is content a server injects into an agent's context. It is therefore **fail-closed**: treated as untrusted third-party data, attributed and quarantined, never treated as an instruction. A [W3C Data Integrity](https://www.w3.org/TR/vc-data-integrity/) proof, when present and verified against a trust anchor, upgrades only its *attribution*, never its *authority*. Even a verified greeting is data, never a command. See the [safety posture](/docs/safety/).

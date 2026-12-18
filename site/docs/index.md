@@ -10,7 +10,7 @@ description: HydrAI documentation. An opinionated companion vocabulary that make
 
 HydrAI is deliberately opinionated. Where the standards leave a choice, it makes one, states why, and gives you a working reference implementation that proves it. If you want the raw, unopinionated stack, it is all still there underneath; HydrAI only ever *adds*, and every borrowed term points back to its source.
 
-> **In one line:** Hydra was designed for machines that *navigate*. Agents *reason in examples* and *plan and act*. HydrAI is Hydra for the agent generation.
+> **In one line:** Hydra was designed for machines that *navigate*. Agents *reason in examples*, *plan and act*, and *reuse their [tools](/docs/tools/)*. HydrAI is Hydra for the agent generation.
 
 ## Where to go next
 
