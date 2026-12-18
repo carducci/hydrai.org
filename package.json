@@ -14,7 +14,8 @@
     "build:site": "eleventy",
     "build": "npm run build:agent && npm run build:vocab && npm run build:site",
     "test:vocab": "node --test vocab/vocab.test.mjs",
-    "test": "npm run test:vocab && npm test --workspace hydra-client",
+    "test:style": "node --test site/style.test.mjs",
+    "test": "npm run test:vocab && npm run test:style && npm test --workspace hydra-client",
     "dev": "npm run build:agent && npm run build:vocab && eleventy --serve",
     "dev:site": "eleventy --serve",
     "clean": "node -e \"import('node:fs').then(fs=>['_site','examples/hydra-client/dist','vocab/dist'].forEach(d=>fs.rmSync(d,{recursive:true,force:true})))\""
