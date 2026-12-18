@@ -535,3 +535,101 @@ hydrai:expiresAt
     rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
     rdfs:comment    """When a stored result goes stale: the Expires header field of RFC 9111. Its value
 is an xsd:dateTime, or a RunTimeValue the server resolves (the end of today, in the API's time zone).""" .
+
+
+# ── Shapes for tools ─────────────────────────────────────────────────────────
+# Coarse structural constraints, like ExampleQueryShape: defence in depth, never
+# a safety guarantee. A server runs a named query under the caller's authority,
+# through its execution containment, whatever the shape says.
+
+hydrai:ToolShape
+    a               sh:NodeShape ;
+    rdfs:comment    """A tool states its intent in a line, names at most one runner, and has at most
+one cache policy and one result class.""" ;
+    sh:targetClass  hydrai:Tool ;
+    sh:property [
+        sh:path      hydrai:intent ;
+        sh:datatype  xsd:string ;
+        sh:maxLength 140 ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:runBy ;
+        sh:in        ( hydrai:Server hydrai:Client ) ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:cachePolicy ;
+        sh:nodeKind  sh:BlankNodeOrIRI ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:resultClass ;
+        sh:nodeKind  sh:IRI ;
+        sh:maxCount  1 ;
+    ] .
+
+hydrai:NamedQueryShape
+    a               sh:NodeShape ;
+    rdfs:comment    """A named query carries its query text (a read, with no obvious mutation keyword)
+and is run by the server. COARSE: the stored text is never trusted; execution containment is the
+wall.""" ;
+    sh:targetClass  hydrai:NamedQuery ;
+    sh:property [
+        sh:path      hydrai:queryText ;
+        sh:datatype  xsd:string ;
+        sh:minCount  1 ;
+        sh:maxCount  1 ;
+        sh:pattern   "^\\s*(PREFIX\\s+\\S*\\s*<[^>]*>\\s*)*(SELECT|ASK|CONSTRUCT|DESCRIBE)" ;
+        sh:flags     "i" ;
+        sh:not [ sh:pattern "(?i)\\b(INSERT|DELETE|DROP|CLEAR|LOAD|CREATE)\\b" ] ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:runBy ;
+        sh:hasValue  hydrai:Server ;
+        sh:minCount  1 ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:result ;
+        sh:nodeKind  sh:IRI ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:revisionOf ;
+        sh:nodeKind  sh:IRI ;
+    ] .
+
+hydrai:ToolboxShape
+    a               sh:NodeShape ;
+    rdfs:comment    "A toolbox links its tools, and the toolboxes it holds, by IRI." ;
+    sh:targetClass  hydrai:Toolbox ;
+    sh:property [
+        sh:path      hydrai:tool ;
+        sh:nodeKind  sh:IRI ;
+    ] .
+
+hydrai:CachePolicyShape
+    a               sh:NodeShape ;
+    rdfs:comment    """A cache policy has at most one scope, from the three hydrAI declares, and states
+its times as durations.""" ;
+    sh:targetClass  hydrai:CachePolicy ;
+    sh:property [
+        sh:path      hydrai:cacheScope ;
+        sh:in        ( hydrai:PrivateCache hydrai:SharedCache hydrai:NoStore ) ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:maxAge ;
+        sh:datatype  xsd:duration ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:staleWhileRevalidate ;
+        sh:datatype  xsd:duration ;
+        sh:maxCount  1 ;
+    ] ;
+    sh:property [
+        sh:path      hydrai:expiresAt ;
+        sh:maxCount  1 ;
+    ] .

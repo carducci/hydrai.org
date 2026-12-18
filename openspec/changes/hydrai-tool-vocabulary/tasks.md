@@ -12,7 +12,7 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
 - [x] 1.5 Revise PURITY per design D3: no `hydra:` or `core#` IRI in `agent#`; an equivalence
   axiom only with an `agent#` subject and an object outside hydrAI and Hydra; the two failing cases
   of the spec first. A test over D3's mapping table; completeness passes. (TDD — design D3)
-- [ ] 1.6 Shapes: `ToolShape` (intent at most 140), `NamedQueryShape` (queryText required, runBy
+- [x] 1.6 Shapes: `ToolShape` (intent at most 140), `NamedQueryShape` (queryText required, runBy
   `Server`), `ToolboxShape`, `CachePolicyShape`; a test of a good and a bad instance.
   (TDD — design D1, D4, D7)
 

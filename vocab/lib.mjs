@@ -150,11 +150,16 @@ function shapeFrom(store, subject) {
   const iri = subject.value
   const target =
     oneValue(store, subject, `${SH}targetClass`) ?? oneValue(store, subject, `${SH}targetSubjectsOf`)
+  const lists = store.extractLists()
   const properties = objects(store, subject, `${SH}property`).map((propShape) => {
     const constraints = []
     for (const q of store.getQuads(propShape, null, null, null)) {
       if (q.predicate.value === `${RDF}type`) continue
-      if (q.object.termType === 'BlankNode') {
+      if (q.object.termType === 'BlankNode' && lists[q.object.value]) {
+        // An RDF list (sh:in): its members, in order.
+        const members = lists[q.object.value].map((m) => curie(m.value)).join(' ')
+        constraints.push({ pred: curie(q.predicate.value), value: `( ${members} )` })
+      } else if (q.object.termType === 'BlankNode') {
         const nested = store
           .getQuads(q.object, null, null, null)
           .filter((n) => n.predicate.value !== `${RDF}type`)

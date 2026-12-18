@@ -315,6 +315,115 @@ for (const [local, predicate, object] of ALIGNMENTS) {
   })
 }
 
+// ── Shapes: a good and a bad instance of each ───────────────────────────────────────────────────
+// No SHACL engine is a dependency here, so this evaluates the SHACL Core constraints agent.ttl's
+// shapes use, from agent.ttl itself, and throws on any constraint it does not know rather than pass it.
+const SH = 'http://www.w3.org/ns/shacl#'
+const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
+
+function shaclViolations(vocab, data) {
+  const graph = parseStore('')
+  for (const q of [...allQuads(vocab), ...allQuads(data)]) graph.addQuad(q)
+  const lists = vocab.extractLists()
+  const one = (s, p) => vocab.getQuads(s, SH + p, null, null)[0]?.object
+  const isA = (node, cls) =>
+    graph.getQuads(node, RDF_NS + 'type', null, null).some((q) => q.object.value === cls || superClasses(graph, q.object.value).has(cls))
+  const matches = (value, pattern, flags = '') => {
+    const inline = pattern.startsWith('(?i)')
+    return new RegExp(inline ? pattern.slice(4) : pattern, inline ? flags + 'i' : flags).test(value.value)
+  }
+  const KNOWN = new Set(['path', 'datatype', 'nodeKind', 'minCount', 'maxCount', 'maxLength', 'pattern', 'flags', 'not', 'in', 'hasValue', 'class'])
+
+  const violations = []
+  for (const shape of vocab.getQuads(null, RDF_NS + 'type', SH + 'NodeShape', null).map((q) => q.subject)) {
+    const targetClass = one(shape, 'targetClass')
+    const targetSubjectsOf = one(shape, 'targetSubjectsOf')
+    const focus = new Set([
+      ...(targetClass ? graph.getQuads(null, RDF_NS + 'type', null, null).filter((q) => isA(q.subject, targetClass.value)) : []),
+      ...(targetSubjectsOf ? graph.getQuads(null, targetSubjectsOf.value, null, null) : []),
+    ].map((q) => q.subject))
+    for (const prop of vocab.getQuads(shape, SH + 'property', null, null).map((q) => q.object)) {
+      for (const q of vocab.getQuads(prop, null, null, null)) {
+        if (!KNOWN.has(q.predicate.value.slice(SH.length))) throw new Error(`unknown constraint ${q.predicate.value}`)
+      }
+      const path = one(prop, 'path').value
+      const c = (name) => one(prop, name)
+      for (const node of focus) {
+        const values = graph.getQuads(node, path, null, null).map((q) => q.object)
+        const fail = (why) => violations.push(`${shape.value.split('#')[1]}: ${node.value} ${path.split('#')[1]} ${why}`)
+        if (c('minCount') && values.length < Number(c('minCount').value)) fail(`has fewer than ${c('minCount').value} values`)
+        if (c('maxCount') && values.length > Number(c('maxCount').value)) fail(`has more than ${c('maxCount').value} values`)
+        if (c('hasValue') && !values.some((v) => v.equals(c('hasValue')))) fail(`lacks ${c('hasValue').value}`)
+        for (const v of values) {
+          if (c('datatype') && !(v.termType === 'Literal' && v.datatype.value === c('datatype').value)) fail(`is not a ${c('datatype').value}`)
+          if (c('nodeKind')) {
+            const kind = c('nodeKind').value.slice(SH.length)
+            const ok = kind === 'IRI' ? v.termType === 'NamedNode' : kind === 'BlankNodeOrIRI' ? v.termType !== 'Literal' : v.termType === 'Literal'
+            if (!ok) fail(`is not a ${kind}`)
+          }
+          if (c('maxLength') && v.value.length > Number(c('maxLength').value)) fail(`is longer than ${c('maxLength').value}`)
+          if (c('pattern') && !matches(v, c('pattern').value, c('flags')?.value)) fail('does not match its pattern')
+          const not = c('not')
+          if (not) {
+            const notPattern = vocab.getQuads(not, SH + 'pattern', null, null)[0]?.object
+            if (!notPattern) throw new Error('sh:not is evaluated for sh:pattern only')
+            if (matches(v, notPattern.value)) fail('matches a forbidden pattern')
+          }
+          if (c('in') && !lists[c('in').value].some((m) => m.equals(v))) fail(`${v.value} is not in its list`)
+          if (c('class') && !isA(v, c('class').value)) fail(`is not a ${c('class').value}`)
+        }
+      }
+    }
+  }
+  return violations
+}
+
+const PREFIXES_TTL = `
+  @prefix hydrai: <https://hydrai.org/ns/agent#> .
+  @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+  @prefix ex: <https://api.example/> .
+`
+const GOOD_TOOLS = `${PREFIXES_TTL}
+  ex:box a hydrai:Toolbox ; hydrai:tool ex:weekly .
+  ex:weekly a hydrai:NamedQuery ;
+    hydrai:intent "Sales this week, by region" ;
+    hydrai:runBy hydrai:Server ;
+    hydrai:queryText "PREFIX ex: <https://api.example/> SELECT ?r (SUM(?a) AS ?t) WHERE { ?s ex:region ?r ; ex:amount ?a } GROUP BY ?r" ;
+    hydrai:result ex:weekly-result ;
+    hydrai:theme hydrai:report ;
+    hydrai:cachePolicy [ a hydrai:CachePolicy ; hydrai:cacheScope hydrai:PrivateCache ; hydrai:maxAge "PT5M"^^xsd:duration ] .
+`
+
+test('agent#: shapes accept a good toolbox, named query and cache policy', async () => {
+  const { store } = await load('agent')
+  assert.deepEqual(shaclViolations(store, parseStore(GOOD_TOOLS)), [])
+})
+
+// Each bad instance, and the violation it must raise.
+const BAD_TOOLS = {
+  'an intent longer than 140': [`ex:t a hydrai:Tool ; hydrai:intent "${'x'.repeat(141)}" .`, /^ToolShape: .* intent is longer than 140/],
+  'a named query without query text': ['ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server .', /^NamedQueryShape: .* queryText has fewer/],
+  'a named query run by the client': [
+    'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Client ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o }" .',
+    /^NamedQueryShape: .* runBy lacks .*#Server/,
+  ],
+  'a named query that deletes': [
+    'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o } ; DELETE WHERE { ?s ?p ?o }" .',
+    /^NamedQueryShape: .* queryText matches a forbidden pattern/,
+  ],
+  'a toolbox listing a tool by name, not IRI': ['ex:b a hydrai:Toolbox ; hydrai:tool "weekly sales" .', /^ToolboxShape: .* tool is not a IRI/],
+  'a cache scope hydrAI does not declare': ['ex:p a hydrai:CachePolicy ; hydrai:cacheScope ex:Somewhere .', /^CachePolicyShape: .* cacheScope .* not in its list/],
+  'a max age in seconds, not a duration': ['ex:p a hydrai:CachePolicy ; hydrai:maxAge 300 .', /^CachePolicyShape: .* maxAge is not a .*#duration/],
+}
+
+for (const [name, [ttl, expected]] of Object.entries(BAD_TOOLS)) {
+  test(`agent#: shapes reject ${name}`, async () => {
+    const { store } = await load('agent')
+    const violations = shaclViolations(store, parseStore(`${PREFIXES_TTL}\n${ttl}`))
+    assert.ok(violations.some((v) => expected.test(v)), `expected ${expected}, got ${JSON.stringify(violations)}`)
+  })
+}
+
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {
   const { source, store } = await load('core')
