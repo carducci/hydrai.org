@@ -478,6 +478,42 @@ test('agent#: PURITY fails on a subsumption with a foreign subject (dcat:DataSer
   assert.match(purityViolations(store).join('\n'), /dcat#DataService/)
 })
 
+// ── Review 2 of PR 6 ────────────────────────────────────────────────────────────────────────────
+// NamedQueryShape reads the raw text, but SPARQL 1.1 (§19.2) decodes \u escapes before it parses, and
+// the PREFIX group's \S* runs over anything up to the next space. Here \S* swallows a whole update up
+// to "<http://e/q>", SELECT is a declared prefix, and the escaped DELETE has no word the denylist sees.
+// Traqula (Comunica's parser, in this tree) reads the text as a DELETE/WHERE update.
+async function sparqlKind(text) {
+  const { Parser } = await import('@traqula/parser-sparql-1-1')
+  const parsed = new Parser().parse(text)
+  return parsed.type === 'update' ? 'update' : parsed.subType
+}
+
+async function namedQueryViolations(text) {
+  const { store } = await load('agent')
+  const ttl = `ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText ${JSON.stringify(text)} .`
+  return shaclViolations(store, parseStore(`${PREFIXES_TTL}\n${ttl}`)).filter((v) => v.startsWith('NamedQueryShape:'))
+}
+
+test('agent#: shapes reject a named query that SPARQL reads as an update (an escaped DELETE behind a swallowing PREFIX)', async () => {
+  const text = 'PREFIX SELECT:<http://e/>\\u0044ELETE{?s<http://e/p>?o}WHERE{?s<http://e/p>?o.?s <http://e/q> SELECT:x}'
+  assert.equal(await sparqlKind(text), 'update', 'the premise: a SPARQL 1.1 parser reads this as an update')
+  const violations = await namedQueryViolations(text)
+  assert.ok(violations.length > 0, `NamedQueryShape passed a SPARQL Update: ${text}`)
+})
+
+// SPARQL's prologue is BASE and PREFIX declarations, and a comment may stand anywhere whitespace may.
+// The shape admits PREFIX only, so a stored read that starts with BASE or a comment line fails it.
+for (const [name, text] of [
+  ['a BASE', 'BASE <https://api.example/> SELECT ?s WHERE { ?s <region> ?r }'],
+  ['a comment line', '# Sales this week, by region\nSELECT ?s WHERE { ?s ?p ?o }'],
+]) {
+  test(`agent#: shapes accept a named query whose prologue has ${name}`, async () => {
+    assert.equal(await sparqlKind(text), 'select', 'the premise: a SPARQL 1.1 parser reads this as a SELECT')
+    assert.deepEqual(await namedQueryViolations(text), [])
+  })
+}
+
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {
   const { source, store } = await load('core')
