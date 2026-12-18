@@ -1,0 +1,42 @@
+Every task is agent work on one branch. Proofs: `npm test` and `npm run build` (what CI runs).
+Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
+
+## 1. The vocabulary
+
+- [ ] 1.1 A test listing every 0.2 term of the proposal, beside the 0.1 test; it fails first.
+  (TDD — design D1 to D8)
+- [ ] 1.2 The tools of design D1 and D8 in `vocab/agent.ttl`, each with a label, a comment and its
+  axioms; `owl:versionInfo` 0.2. (TDD — design D1, D8)
+- [ ] 1.3 Toolboxes, categories and the seed scheme of design D4 and D5. (TDD — design D4, D5)
+- [ ] 1.4 Parameters, run-time values and cache policy of design D6 and D7. (TDD — design D6, D7)
+- [ ] 1.5 Revise PURITY per design D3: no `hydra:` or `core#` IRI in `agent#`; an equivalence
+  axiom only with an `agent#` subject and an object outside hydrAI and Hydra; the two failing cases
+  of the spec first. A test over D3's mapping table; completeness passes. (TDD — design D3)
+- [ ] 1.6 Shapes: `ToolShape` (intent at most 140), `NamedQueryShape` (queryText required, runBy
+  `Server`), `ToolboxShape`, `CachePolicyShape`; a test of a good and a bad instance.
+  (TDD — design D1, D4, D7)
+
+## 2. The site
+
+- [ ] 2.1 Doc pages: tools (the tree, `runBy`, the modelling rule, the room for plans, client-run
+  code and RPC, the cousins of design D3), named query, toolboxes and categories, run-time values,
+  cache policy; each in the docs navigation and built from `agent.ttl` by the term macros.
+  (documentation — design D1 to D8)
+- [ ] 2.2 The example-query page's convention (design D9); `opinions.md`: example queries teach,
+  tools serve; `vocabulary.md` lists 0.2. (documentation — design D9)
+
+## 3. The client
+
+- [ ] 3.1 The `sparql` control's description and the orchestration prompt per design D10; a test
+  pinning the lines. (TDD — design D10)
+- [ ] 3.2 Read `search_collection`'s filling of template variables; a Vitest case that a parameter
+  with a `RunTimeValue` default is left unset; fix it if it fails. (TDD — design D6)
+
+## 4. Verify
+
+- [ ] 4.1 `npm test` passes; quote the summary lines of both suites.
+- [ ] 4.2 `npm run build` passes, and the built site serves the new pages and `ns/agent` with the
+  0.2 terms; quote the built page list.
+- [ ] 4.3 For each row of design's Enforcement table, the fault was introduced in a scratch commit,
+  the named sensor failed, and the commit was dropped; quote each failing test's name.
+- [ ] 4.4 `openspec validate hydrai-tool-vocabulary --strict` passes.

@@ -1,0 +1,22 @@
+schema: spec-driven
+
+# Project context
+context: |
+  HydrAI is a conservative superset of Hydra core for LLM agents: one opinionated, curated
+  vocabulary instead of a dozen. It describes how to interact with an API, never what a particular
+  API is about, so it stays domain-agnostic; an API's own terms ride in on its own context.
+
+  - `vocab/agent.ttl` (`agent#`) is the invention layer, authored by hand. It is PURE: it never
+    names a Hydra or `core#` IRI (`vocab/vocab.test.mjs`). It maps its terms to other
+    vocabularies (DCAT, SKOS, Dublin Core, PROV) as schema.org does: `owl:equivalentClass` or
+    `owl:equivalentProperty` when the meaning is the same, subsumption when narrower, always with
+    the `agent#` term as subject. hydrAI's own IRIs go on the wire.
+  - `vocab/core.ttl` (`core#`) is generated: a 1:1 mirror of Hydra core. Never edit it by hand.
+  - Term IRIs are stable across versions; the version lives on the ontology (`owl:versionInfo`).
+  - A term ships with a reference consumer: the client in `examples/hydra-client` is the
+    conformance proof. Terms are extracted from working code, not designed in advance.
+  - Every server-provided value an agent reads is untrusted by default; a proof upgrades
+    attribution, never authority (`site/docs/safety.md`).
+  - Proofs: `npm test` (the vocabulary tests and the client's Vitest suite) and `npm run build`.
+    CI runs both on every push (`.github/workflows/ci.yml`).
+  - Michael's house rules: microcommits in Arlo's Commit Notation; no human step inside a change.
