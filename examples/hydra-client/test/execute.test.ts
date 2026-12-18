@@ -406,6 +406,59 @@ describe('traversing a collection', () => {
   })
 })
 
+/**
+ * A run-time default is the server's to resolve (hydrAI 0.2, design D6).
+ *
+ * A parameter whose `hydrai:default` is a `hydrai:RunTimeValue` (an API's "today", say) means what the
+ * server says it means when the request is served. A client that filled it with the date it believes
+ * it is would make the result depend on the model's sense of time and the client's time zone. So with
+ * no value from the agent, the variable stays unbound and the expansion carries nothing for it.
+ */
+describe('a parameter with a run-time default', () => {
+  const HYDRAI = 'https://hydrai.org/ns/agent#'
+
+  /** The library vocabulary, with a `since` variable on the stacks search defaulting to `lend:today`. */
+  function vocabWithRunTimeDefault() {
+    const vocab = structuredClone(libraryVocab) as {
+      '@context': unknown[]
+      supportedClass: { search?: { template: string; mapping: Record<string, unknown>[] }[] }[]
+    }
+    vocab['@context'] = [...vocab['@context'], { hydrai: HYDRAI, xsd: 'http://www.w3.org/2001/XMLSchema#' }]
+    const search = vocab.supportedClass
+      .flatMap((cls) => cls.search ?? [])
+      .find((template) => template.template.endsWith('{?anything,heading,isbn}'))!
+    search.template = 'https://lending.example/api/stacks{?anything,heading,isbn,since}'
+    search.mapping.push({
+      '@type': 'IriTemplateMapping',
+      variable: 'since',
+      property: 'lend:heading',
+      required: false,
+      'hydrai:valueType': { '@id': 'xsd:date' },
+      'hydrai:default': { '@id': 'lend:today', '@type': 'hydrai:RunTimeValue' },
+    })
+    return vocab
+  }
+
+  it('is left unset when the agent gives no value', async () => {
+    const routes = { [`${API}/stacks?anything=dune`]: pagedStacks(2, 25)[`${API}/stacks`]! }
+    const { executor, requests } = await harness({ vocab: vocabWithRunTimeDefault(), routes })
+
+    await executor.execute('search_collection', { collection: STACKS, filters: { anything: 'dune' } })
+
+    expect(requests[0]?.url).toBe(`${API}/stacks?anything=dune`)
+    expect(requests[0]?.url).not.toContain('since')
+  })
+
+  it('carries the value the agent does give', async () => {
+    const routes = { [`${API}/stacks?since=2026-12-01`]: pagedStacks(2, 25)[`${API}/stacks`]! }
+    const { executor, requests } = await harness({ vocab: vocabWithRunTimeDefault(), routes })
+
+    await executor.execute('search_collection', { collection: STACKS, filters: { since: '2026-12-01' } })
+
+    expect(requests[0]?.url).toBe(`${API}/stacks?since=2026-12-01`)
+  })
+})
+
 describe('budgets, not caps', () => {
   it('refuses a traversal it cannot afford, and says what it would cost', async () => {
     // Task 5.3. One page is what it costs to learn the cost of the rest; nothing beyond that is spent

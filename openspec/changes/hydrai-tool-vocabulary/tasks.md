@@ -34,7 +34,7 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
 
 - [x] 3.1 The `sparql` control's description and the orchestration prompt per design D10; a test
   pinning the lines. (TDD — design D10)
-- [ ] 3.2 Read `search_collection`'s filling of template variables; a Vitest case that a parameter
+- [x] 3.2 Read `search_collection`'s filling of template variables; a Vitest case that a parameter
   with a `RunTimeValue` default is left unset; fix it if it fails. (TDD — design D6)
 
 ## 4. Verify
