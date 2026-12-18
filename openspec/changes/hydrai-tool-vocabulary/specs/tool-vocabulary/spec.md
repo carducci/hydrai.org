@@ -16,20 +16,33 @@ and `Client`. The client posture MUST be stated on `runBy Client`, not on any cl
 - **WHEN** a reader looks up `Client`
 - **THEN** its comment says client-run content is never run verbatim, and `safety.md` says the same
 
-### Requirement: The invention layer stays pure
+### Requirement: HydrAI's terms are mapped as schema.org maps its own
 
-Every alignment in `agent#` SHALL be `rdfs:subClassOf` or `rdfs:subPropertyOf`, and `agent#` MUST
-NOT name a `hydra:` or `core#` IRI or use an equivalence axiom.
+`agent#` SHALL map a term to another vocabulary with `owl:equivalentClass` or
+`owl:equivalentProperty` when the meaning is the same, and `rdfs:subClassOf` or
+`rdfs:subPropertyOf` when hydrAI's term is narrower, always with the `agent#` term as subject.
+`agent#` MUST NOT name a `hydra:` or `core#` IRI.
 
-#### Scenario: Aligned to DCAT
+#### Scenario: Equivalent to SKOS and DCAT
 
-- **WHEN** a reader looks up `theme` and `Toolbox`
-- **THEN** `theme` is a subproperty of `dcat:theme` and `Toolbox` a subclass of `dcat:Catalog`
+- **WHEN** a reader looks up `Category` and `theme`
+- **THEN** `Category` is `owl:equivalentClass` `skos:Concept` and `theme` is
+  `owl:equivalentProperty` `dcat:theme`
 
-#### Scenario: PURITY still passes
+#### Scenario: Narrower than DCAT
 
-- **WHEN** `npm run test:vocab` runs
-- **THEN** the PURITY test passes over the 0.2 file
+- **WHEN** a reader looks up `Tool` and `Toolbox`
+- **THEN** `Tool` is a subclass of `dcat:DataService` and `Toolbox` a subclass of `dcat:Catalog`
+
+#### Scenario: An equivalence on a foreign subject
+
+- **WHEN** `agent.ttl` asserts `dcat:theme owl:equivalentProperty hydrai:theme`
+- **THEN** the PURITY test fails
+
+#### Scenario: Hydra stays out of agent#
+
+- **WHEN** `agent.ttl` declares `Toolbox` equivalent to `hydra:Collection`
+- **THEN** the PURITY test fails
 
 ### Requirement: Toolboxes hold tools and are found from the entry point
 

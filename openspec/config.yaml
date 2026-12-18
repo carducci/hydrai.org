@@ -7,9 +7,10 @@ context: |
   API is about, so it stays domain-agnostic; an API's own terms ride in on its own context.
 
   - `vocab/agent.ttl` (`agent#`) is the invention layer, authored by hand. It is PURE: it never
-    names a Hydra or `core#` IRI and never uses an equivalence axiom (`vocab/vocab.test.mjs`).
-    Alignment to other vocabularies (DCAT, SKOS, Dublin Core, PROV) is by `rdfs:subClassOf` and
-    `rdfs:subPropertyOf` only.
+    names a Hydra or `core#` IRI (`vocab/vocab.test.mjs`). It maps its terms to other
+    vocabularies (DCAT, SKOS, Dublin Core, PROV) as schema.org does: `owl:equivalentClass` or
+    `owl:equivalentProperty` when the meaning is the same, subsumption when narrower, always with
+    the `agent#` term as subject. hydrAI's own IRIs go on the wire.
   - `vocab/core.ttl` (`core#`) is generated: a 1:1 mirror of Hydra core. Never edit it by hand.
   - Term IRIs are stable across versions; the version lives on the ontology (`owl:versionInfo`).
   - A term ships with a reference consumer: the client in `examples/hydra-client` is the

@@ -19,15 +19,18 @@ reference consumer.
 - `agent#` gains, at version 0.2:
   - **Tools**: `Tool` ⊑ `dcat:DataService`, `QueryTool`, `SearchTool`, `SparqlTool`, `NamedQuery`,
     `TransformTool`, `Template`; `runBy` with `Server` and `Client`; `result`; `resultClass`;
-    `revisionOf` ⊑ `prov:wasRevisionOf`; `creator` ⊑ `dcterms:creator`.
+    `revisionOf` ≡ `prov:wasRevisionOf`; `creator` ≡ `dcterms:creator`.
   - **Toolboxes**: `Toolbox` ⊑ `dcat:Catalog`; `tool` ⊑ `dcat:service`; `toolbox`; `affordance`;
     `appliesTo`.
-  - **Categories**: `Category` ⊑ `skos:Concept`, `CategoryScheme` ⊑ `skos:ConceptScheme`, `broader`
-    ⊑ `skos:broader`, `inScheme` ⊑ `skos:inScheme`, `theme` ⊑ `dcat:theme`; the seed scheme
+  - **Categories**: `Category` ≡ `skos:Concept`, `CategoryScheme` ≡ `skos:ConceptScheme`, `broader`
+    ≡ `skos:broader`, `inScheme` ≡ `skos:inScheme`, `theme` ≡ `dcat:theme`; the seed scheme
     `purposes` with `report`, `briefing`, `lookup` and `export`.
   - **Parameters and values**: `valueType`, `default`, `RunTimeValue`.
   - **Caching**: `CachePolicy`, `cachePolicy`, `cacheScope` with `PrivateCache`, `SharedCache`
     and `NoStore`, `maxAge`, `staleWhileRevalidate`, `expiresAt`.
+  - Mapped as schema.org maps: `owl:equivalentClass` and `owl:equivalentProperty` where the meaning
+    is the same, subsumption where hydrAI's term is narrower. The PURITY test allows equivalences
+    from `agent#` terms to vocabularies outside hydrAI and Hydra; `agent#` still never names Hydra.
   - Shapes for tools, named queries, toolboxes and cache policies.
 - `ExampleQuery` and its terms stay exactly as 0.1 defines them (their place among tools is open
   on GitHub Discussions).

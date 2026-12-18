@@ -9,7 +9,9 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
   axioms; `owl:versionInfo` 0.2. (TDD — design D1, D8)
 - [ ] 1.3 Toolboxes, categories and the seed scheme of design D4 and D5. (TDD — design D4, D5)
 - [ ] 1.4 Parameters, run-time values and cache policy of design D6 and D7. (TDD — design D6, D7)
-- [ ] 1.5 A test over design D3's alignment table; PURITY and completeness pass. (TDD — design D3)
+- [ ] 1.5 Revise PURITY per design D3: no `hydra:` or `core#` IRI in `agent#`; an equivalence
+  axiom only with an `agent#` subject and an object outside hydrAI and Hydra; the two failing cases
+  of the spec first. A test over D3's mapping table; completeness passes. (TDD — design D3)
 - [ ] 1.6 Shapes: `ToolShape` (intent at most 140), `NamedQueryShape` (queryText required, runBy
   `Server`), `ToolboxShape`, `CachePolicyShape`; a test of a good and a bad instance.
   (TDD — design D1, D4, D7)

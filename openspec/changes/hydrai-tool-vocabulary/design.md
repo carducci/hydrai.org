@@ -51,32 +51,39 @@ how it is found. A saved report is a `NamedQuery` whose `theme` is `report`, not
 Purposes multiply and blur; a category scheme can be extended by any API with `broader`, and a
 cross-API agent still finds every report.
 
-### D3. Reminted, aligned by subsumption
+### D3. Reminted and mapped, as schema.org does
 
-HydrAI mints its own IRIs and puts them on the wire, as schema.org does, and maps them to the
-vocabularies clients already know. PURITY forbids equivalence axioms in `agent#`, so every mapping
-is `rdfs:subClassOf` or `rdfs:subPropertyOf`, pointing out:
+HydrAI mints its own IRIs and puts them on the wire, and maps them to the vocabularies clients
+already know, as schema.org does: its published vocabulary asserts `owl:equivalentClass` and
+`owl:equivalentProperty` from its own terms to others' (`schema:DataCatalog` ≡ `dcat:Catalog`,
+`schema:creator` ≡ `dct:creator`; 173 such axioms in `schemaorg-current-https.ttl`, read
+2026-12-17), and keeps its own IRIs canonical. The axioms sit on hydrAI's subjects and point out;
+hydrAI never asserts anything about another vocabulary's terms.
 
-| `agent#` | Axiom |
-|---|---|
-| `Tool` | ⊑ `dcat:DataService` |
-| `Toolbox` | ⊑ `dcat:Catalog` |
-| `tool` | ⊑ `dcat:service` |
-| `theme` | ⊑ `dcat:theme` |
-| `Category`, `CategoryScheme` | ⊑ `skos:Concept`, ⊑ `skos:ConceptScheme` |
-| `broader`, `inScheme` | ⊑ `skos:broader`, ⊑ `skos:inScheme` |
-| `creator` | ⊑ `dcterms:creator` |
-| `revisionOf` | ⊑ `prov:wasRevisionOf` |
+Equivalence where the meaning is the same; subsumption where hydrAI's term is genuinely narrower:
 
-A DCAT- or SKOS-aware client learns hydrAI's terms from these. Subsumption is one-way: hydrAI's
-terms are narrower, which is true of them.
+| `agent#` | Axiom | Why |
+|---|---|---|
+| `Category`, `CategoryScheme` | ≡ `skos:Concept`, ≡ `skos:ConceptScheme` | the same thing |
+| `broader`, `inScheme` | ≡ `skos:broader`, ≡ `skos:inScheme` | the same relation |
+| `theme` | ≡ `dcat:theme` | the same relation |
+| `creator` | ≡ `dcterms:creator` | the same relation |
+| `revisionOf` | ≡ `prov:wasRevisionOf` | the same relation |
+| `Tool` | ⊑ `dcat:DataService` | every tool is a data service; not every data service is an agent's tool |
+| `Toolbox` | ⊑ `dcat:Catalog` | a catalogue of tools only |
+| `tool` | ⊑ `dcat:service` | from a toolbox to a tool only |
 
-PURITY also means `agent#` says nothing about `hydra:`. So `Toolbox` is not declared a
-`hydra:Collection`, and `SearchTool` not a `hydra:IriTemplate`: a server types its resources with
-both (`"@type": ["hydrai:Toolbox", "hydra:Collection"]`), and the toolbox page says so.
+A DCAT-, SKOS- or Dublin Core-aware client learns hydrAI's terms from these.
 
-The equivalences the session sketched (`theme` ≡ `dcat:theme`, `Category` ≡ `skos:Concept`) are
-written as subsumptions here for PURITY's sake; Michael confirms by merging.
+**PURITY changes to match.** The test today forbids every equivalence axiom in `agent#`, because
+equivalence was only ever used to mirror Hydra, in `core#`. It becomes: `agent#` never names a
+`hydra:` or `core#` IRI (unchanged), and an equivalence axiom in `agent#` has an `agent#` subject
+and an object outside hydrAI and Hydra. Mirroring Hydra stays `core#`'s alone, with its bijection
+test unchanged.
+
+So `agent#` still says nothing about `hydra:`: `Toolbox` is not declared a `hydra:Collection`, and
+`SearchTool` not a `hydra:IriTemplate`. A server types its resources with both
+(`"@type": ["hydrai:Toolbox", "hydra:Collection"]`), and the toolbox page says so.
 
 Closer cousins are named on the tools page with `rdfs:seeAlso` only: W3C WoT's
 `td:ActionAffordance` and schema.org's `potentialAction`. A `schema:Action` is a performed action,
@@ -142,7 +149,8 @@ These are lines in the generic client, not new controls.
 
 | Requirement | Sensor | Proof it fires |
 |---|---|---|
-| `agent#` stays pure | `vocab.test.mjs` PURITY | add `owl:equivalentProperty`: the test fails |
+| `agent#` never names Hydra | `vocab.test.mjs` PURITY | add `owl:equivalentClass hydra:Collection` to `Toolbox`: the test fails |
+| Equivalences point out from hydrAI | the revised PURITY test | assert `dcat:theme owl:equivalentProperty hydrai:theme` (a foreign subject): the test fails |
 | Every new term is declared, labelled and commented | a new test listing 0.2's terms, beside the 0.1 one; the completeness test | drop one term: the test fails |
 | The alignments hold | a test reading each row of D3's table | remove one axiom: the test fails |
 | The seed scheme has its four | a test of `purposes`' members | drop `export`: the test fails |
