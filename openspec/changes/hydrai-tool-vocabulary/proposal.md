@@ -60,9 +60,15 @@ None.
 
 ## Before it starts
 
-- A builder lane for carducci/hydrai.org: Dax's router knows MagoTech and mago-mcp only. Michael
-  and Pax decide in a session how a hydrai.org story is QA'd (its pull-request preview site is the
-  likely lane) before it is released.
+- Dax's router dispatches a story to carducci/hydrai.org: today it knows MagoTech and mago-mcp
+  only. Pax, before the story is released.
+
+## QA and release
+
+No QA lane and no preview server (Michael, 2026-12-17: "We don't need to pay for a server to host
+a vocab. We merge and deploy."). When the story's pull request is reviewed clean, Pax walks Michael
+through it in a pax-interactive session (an `agenda:pax` item); Michael merges, and the merge
+deploys hydrai.org.
 
 ## Builds on
 
