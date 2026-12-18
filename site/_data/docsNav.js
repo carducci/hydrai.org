@@ -6,7 +6,7 @@ export default [
       { text: 'The vision', url: '/docs/vision/' },
       { text: 'Overview', url: '/docs/' },
       { text: 'Getting started', url: '/docs/getting-started/' },
-      { text: 'The nine opinions', url: '/docs/opinions/' },
+      { text: 'The ten opinions', url: '/docs/opinions/' },
     ],
   },
   {

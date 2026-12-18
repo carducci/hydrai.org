@@ -22,7 +22,7 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
   code and RPC, the cousins of design D3), named query, toolboxes and categories, run-time values,
   cache policy; each in the docs navigation and built from `agent.ttl` by the term macros.
   (documentation — design D1 to D8)
-- [ ] 2.2 The example-query page's convention (design D9); `opinions.md`: example queries teach,
+- [x] 2.2 The example-query page's convention (design D9); `opinions.md`: example queries teach,
   tools serve; `vocabulary.md` lists 0.2. (documentation — design D9)
 - [ ] 2.3 `site/style.test.mjs` per design D11, wired into `npm test`; it fails first on the existing
   pages. (TDD — design D11)
