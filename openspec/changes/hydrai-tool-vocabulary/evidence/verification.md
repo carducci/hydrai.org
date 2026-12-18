@@ -123,6 +123,53 @@ The same class has two more routes, each now a test of its own that a SPARQL 1.1
 ending a comment. With the backslash taken out of the pattern's IRI and comment classes, all three
 fail, so they hold the rule.
 
+## QA kickback (Michael's walkthrough with Pax, 2026-12-18)
+
+Michael sent PR 6 back at `267ab83` with three fixes, made in his order:
+
+1. **The `dcat:service` quote.** `site/docs/toolboxes.md` now quotes DCAT 3 (§6.3.5) word for word:
+   "A service that is listed in the catalog." The other three DCAT quotes were checked against the
+   spec in the walkthrough and stand.
+2. **The vendored client's local changes are pinned.** `examples/hydra-client/test/local-changes.test.ts`
+   lists the lines this PR added to `src/query/tool.ts`, `src/agent/prompt.ts`, `test/execute.test.ts`
+   and `test/prompt.test.ts`, and fails naming the file and the line when one is gone. It is in
+   `sync-upstream.mjs`'s adaptations, so `npm run sync` never overwrites it; `UPSTREAM.md` lists it.
+   The sensor fired: with the last added line of `src/query/tool.ts` deleted, `build-hydrai.sh` failed
+   with
+   ```
+   FAIL  test/local-changes.test.ts > … > src/query/tool.ts still has its hydrAI 0.2 lines
+   AssertionError: src/query/tool.ts has lost local changes (did `npm run sync` overwrite it from upstream?). Missing:
+     src/query/tool.ts: toolbox offers an operation to add a tool, publish a query you will run again.
+   ```
+   and passed again once the line was restored.
+3. **No regex decides whether a named query is a read.** Michael's decision of 2026-12-18: "A regex
+   is weak sauce and will be riddled with false positives and false negatives." The two fix rounds
+   above had shown both. `NamedQueryShape` keeps its datatype and count on `queryText` and loses the
+   read-form `sh:pattern` and the `sh:not` keyword denylist. (It never had a length cap, so there was
+   none to keep.) `NamedQuery`'s definition in `agent.ttl` and `site/docs/named-query.md` now say a
+   server publishing a named query SHALL parse its text with a SPARQL 1.1 parser and refuse it unless
+   it parses as a query (SELECT, ASK, CONSTRUCT or DESCRIBE), and SHOULD run it once before storing
+   it, as MagoTech's `mago-named-queries` design D4 does with dotNetRDF. This departs from the shape
+   as tasks 1.6 first built it; `tasks.md` records the decision under 1.6.
+
+   The review tests that pinned the regex are gone or rewritten: the COPY, MOVE and ADD denylist
+   cases, the two "deletes" cases, the `sh:flags` compile test, and the escaped-update rejections.
+   In their place: `NamedQueryShape` has no `sh:pattern` or `sh:not`; it passes a BASE prologue, a
+   comment line, `SELECT ?add …`, a plain `DELETE WHERE` and the escaped DELETE alike (each premise
+   checked with traqula, a SPARQL 1.1 parser); `NamedQuery`'s comment and its page carry the parse
+   rule; and the shape still rejects two query texts and a text that is not a string.
+
+After the three fixes, `build-hydrai.sh` (`npm test && npm run build`) passed:
+
+```
+vocab:  ℹ tests 54  ℹ pass 54  ℹ fail 0
+style:  ℹ tests 5   ℹ pass 5   ℹ fail 0
+client: Test Files  25 passed | 4 skipped (29)
+             Tests  382 passed | 27 skipped (409)
+[11ty] Copied 15 Wrote 18 files
+AGENT-BUILD-RESULT {"status": "pass"}
+```
+
 ## 4.4 `openspec validate`
 
 ```

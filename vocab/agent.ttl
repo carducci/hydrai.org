@@ -197,7 +197,9 @@ pattern (Brian Sletten, Resource-Oriented Architectures: Patterns for Webs of Da
 a hash of its behaviour, so changing it makes a new resource, linked to the one it replaces by
 revisionOf; result names the resource that runs it. A named query is runBy Server: the server runs it
 under the caller's authority, through the same execution containment as an ad-hoc query, because the
-stored text is never trusted.""" .
+stored text is never trusted. A server publishing a named query SHALL parse its queryText with a
+SPARQL 1.1 parser and refuse it unless it parses as a query (SELECT, ASK, CONSTRUCT or DESCRIBE), and
+SHOULD run it once before storing it.""" .
 
 hydrai:TransformTool
     a               rdfs:Class, owl:Class ;
@@ -571,27 +573,16 @@ one cache policy and one result class.""" ;
 
 hydrai:NamedQueryShape
     a               sh:NodeShape ;
-    rdfs:comment    """A named query carries its query text (a read, with no obvious mutation keyword)
-and is run by the server. COARSE: the stored text is never trusted; execution containment is the
-wall.""" ;
+    rdfs:comment    """A named query carries exactly one query text and is run by the server. The shape
+does not tell a read from an update: SPARQL is not a regular language, so no pattern can. The
+publishing server decides that by parsing the text with a SPARQL 1.1 parser before it stores it (see
+NamedQuery); execution containment is the wall.""" ;
     sh:targetClass  hydrai:NamedQuery ;
     sh:property [
         sh:path      hydrai:queryText ;
         sh:datatype  xsd:string ;
         sh:minCount  1 ;
         sh:maxCount  1 ;
-        # The prologue SPARQL allows (BASE, PREFIX and comment lines), then a read form. SPARQL
-        # decodes \u escapes before it parses (§19.2), so the prologue admits no backslash: an escaped
-        # ">", ":" or newline would end an IRI, a prefix name or a comment where this pattern does not
-        # see it. A prefix name holds no space, ":", "<" or ">", so it can't swallow the text after it.
-        sh:pattern   "^\\s*(#[^\\n\\r\\\\]*[\\n\\r]\\s*|BASE\\s*<[^<>\"{}|^`\\\\\\s]*>\\s*|PREFIX\\s+[^\\s:<>\\\\]*:\\s*<[^<>\"{}|^`\\\\\\s]*>\\s*)*(SELECT|ASK|CONSTRUCT|DESCRIBE)" ;
-        sh:flags     "i" ;
-        # Every SPARQL 1.1 Update operation (§3). SHACL's regex is XPath's: no inline (?i), so the
-        # flag is the nested shape's own sh:flags.
-        sh:not [
-            sh:pattern "\\b(INSERT|DELETE|LOAD|CLEAR|CREATE|DROP|COPY|MOVE|ADD)\\b" ;
-            sh:flags   "i" ;
-        ] ;
     ] ;
     sh:property [
         sh:path      hydrai:runBy ;

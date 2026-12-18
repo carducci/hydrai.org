@@ -409,13 +409,13 @@ const BAD_TOOLS = {
     'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Client ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o }" .',
     /^NamedQueryShape: .* runBy lacks .*#Server/,
   ],
-  'a named query that deletes': [
-    'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o } ; DELETE WHERE { ?s ?p ?o }" .',
-    /^NamedQueryShape: .* queryText matches a forbidden pattern/,
+  'a named query with two query texts': [
+    'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o }", "ASK { ?s ?p ?o }" .',
+    /^NamedQueryShape: .* queryText has more than 1/,
   ],
-  'a named query that deletes in lower case': [
-    'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "select * where { ?s ?p ?o } ; delete where { ?s ?p ?o }" .',
-    /^NamedQueryShape: .* queryText matches a forbidden pattern/,
+  'a named query whose text is not a string': [
+    'ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText <https://api.example/query.rq> .',
+    /^NamedQueryShape: .* queryText is not a .*#string/,
   ],
   'a toolbox listing a tool by name, not IRI': ['ex:b a hydrai:Toolbox ; hydrai:tool "weekly sales" .', /^ToolboxShape: .* tool is not a IRI/],
   'a cache scope hydrAI does not declare': ['ex:p a hydrai:CachePolicy ; hydrai:cacheScope ex:Somewhere .', /^CachePolicyShape: .* cacheScope .* not in its list/],
@@ -431,44 +431,6 @@ for (const [name, [ttl, expected]] of Object.entries(BAD_TOOLS)) {
 }
 
 // ── Review of PR 6 ──────────────────────────────────────────────────────────────────────────────
-// SPARQL 1.1 Update (§3) lists its graph operations as INSERT DATA, DELETE DATA, DELETE/INSERT,
-// LOAD, CLEAR, CREATE, DROP, COPY, MOVE and ADD. The named-query shape's denylist stops at CREATE.
-for (const verb of ['COPY', 'MOVE', 'ADD']) {
-  test(`agent#: shapes reject a named query that ends in ${verb} (a SPARQL Update graph operation)`, async () => {
-    const { store } = await load('agent')
-    const ttl = `ex:q a hydrai:NamedQuery ; hydrai:runBy hydrai:Server ; hydrai:queryText "SELECT * WHERE { ?s ?p ?o } ; ${verb} <https://api.example/a> TO <https://api.example/b>" .`
-    const violations = shaclViolations(store, parseStore(`${PREFIXES_TTL}\n${ttl}`))
-    assert.ok(
-      violations.some((v) => /^NamedQueryShape: .* queryText matches a forbidden pattern/.test(v)),
-      `expected a forbidden-pattern violation, got ${JSON.stringify(violations)}`,
-    )
-  })
-}
-
-// A SHACL engine compiles sh:pattern with sh:flags as given; the checker above strips "(?i)" before
-// it compiles, so it passes a pattern a real engine cannot compile. SHACL's regex is XPath's, which has
-// no inline flags; JavaScript has none either ("(?i)" is an invalid group). The flag belongs in sh:flags.
-test('agent#: every sh:pattern in NamedQueryShape compiles as SHACL gives it, with its sh:flags', async () => {
-  const { store } = await load('agent')
-  const shape = AGENT_NS + 'NamedQueryShape'
-  const patterns = []
-  const collect = (node) => {
-    for (const q of store.getQuads(node, null, null, null)) {
-      if (q.predicate.value === SH + 'pattern') {
-        const flags = store.getQuads(node, SH + 'flags', null, null)[0]?.object.value ?? ''
-        patterns.push([q.object.value, flags])
-      } else if (q.object.termType === 'BlankNode') {
-        collect(q.object)
-      }
-    }
-  }
-  collect(shape)
-  assert.ok(patterns.length >= 2, `expected NamedQueryShape's patterns, found ${patterns.length}`)
-  for (const [pattern, flags] of patterns) {
-    assert.doesNotThrow(() => new RegExp(pattern, flags), `sh:pattern ${JSON.stringify(pattern)} does not compile`)
-  }
-})
-
 // Spec: a mapping is "always with the agent# term as subject"; design D3: "hydrAI never asserts anything
 // about another vocabulary's terms". PURITY checks the subject only of an equivalence axiom.
 test('agent#: PURITY fails on a subsumption with a foreign subject (dcat:DataService ⊑ hydrai:Tool)', async () => {
@@ -478,11 +440,14 @@ test('agent#: PURITY fails on a subsumption with a foreign subject (dcat:DataSer
   assert.match(purityViolations(store).join('\n'), /dcat#DataService/)
 })
 
-// ── Review 2 of PR 6 ────────────────────────────────────────────────────────────────────────────
-// NamedQueryShape reads the raw text, but SPARQL 1.1 (§19.2) decodes \u escapes before it parses, and
-// the PREFIX group's \S* runs over anything up to the next space. Here \S* swallows a whole update up
-// to "<http://e/q>", SELECT is a declared prefix, and the escaped DELETE has no word the denylist sees.
-// Traqula (Comunica's parser, in this tree) reads the text as a DELETE/WHERE update.
+// ── Whether a named query is a read (Michael's decision, 2026-12-18) ─────────────────────────────
+// The reviews of PR 6 found a regex on queryText wrong both ways: an escaped DELETE behind a PREFIX
+// passed as a read (SPARQL decodes \u escapes before it parses, §19.2), and "SELECT ?add" was refused.
+// SPARQL is not a regular language. So the shape no longer claims to tell a read from an update; the
+// publishing server parses the text with a SPARQL 1.1 parser and refuses anything but a query. These
+// tests hold that: the shape has no pattern, it passes an update as readily as a read, and NamedQuery's
+// definition and its page put the decision on the parser. Traqula (Comunica's parser, in this tree) is
+// the parser the premises use.
 async function sparqlKind(text) {
   const { Parser } = await import('@traqula/parser-sparql-1-1')
   const parsed = new Parser().parse(text)
@@ -495,39 +460,46 @@ async function namedQueryViolations(text) {
   return shaclViolations(store, parseStore(`${PREFIXES_TTL}\n${ttl}`)).filter((v) => v.startsWith('NamedQueryShape:'))
 }
 
-test('agent#: shapes reject a named query that SPARQL reads as an update (an escaped DELETE behind a swallowing PREFIX)', async () => {
-  const text = 'PREFIX SELECT:<http://e/>\\u0044ELETE{?s<http://e/p>?o}WHERE{?s<http://e/p>?o.?s <http://e/q> SELECT:x}'
-  assert.equal(await sparqlKind(text), 'update', 'the premise: a SPARQL 1.1 parser reads this as an update')
-  const violations = await namedQueryViolations(text)
-  assert.ok(violations.length > 0, `NamedQueryShape passed a SPARQL Update: ${text}`)
+test('agent#: NamedQueryShape has no sh:pattern or sh:not: it does not claim to tell a read from an update', async () => {
+  const { store } = await load('agent')
+  const found = []
+  const walk = (node) => {
+    for (const q of store.getQuads(node, null, null, null)) {
+      if (q.predicate.value === SH + 'pattern' || q.predicate.value === SH + 'not') found.push(q.predicate.value)
+      if (q.object.termType === 'BlankNode') walk(q.object)
+    }
+  }
+  assert.ok(store.getQuads(AGENT_NS + 'NamedQueryShape', null, null, null).length > 0, 'NamedQueryShape is declared')
+  walk(store.getQuads(AGENT_NS + 'NamedQueryShape', null, null, null)[0].subject)
+  assert.deepEqual(found, [])
 })
 
-// SPARQL's prologue is BASE and PREFIX declarations, and a comment may stand anywhere whitespace may.
-// The shape admits PREFIX only, so a stored read that starts with BASE or a comment line fails it.
-for (const [name, text] of [
-  ['a BASE', 'BASE <https://api.example/> SELECT ?s WHERE { ?s <region> ?r }'],
-  ['a comment line', '# Sales this week, by region\nSELECT ?s WHERE { ?s ?p ?o }'],
+// Reads the regex refused, and updates it let through: the shape says the same of every one of them.
+for (const [name, text, kind] of [
+  ['a read whose prologue has a BASE', 'BASE <https://api.example/> SELECT ?s WHERE { ?s <region> ?r }', 'select'],
+  ['a read whose prologue has a comment line', '# Sales this week, by region\nSELECT ?s WHERE { ?s ?p ?o }', 'select'],
+  ['a read with a variable named ?add', 'SELECT ?add WHERE { ?add ?p ?o }', 'select'],
+  ['an update', 'DELETE WHERE { ?s ?p ?o }', 'update'],
+  ['an escaped DELETE behind a PREFIX', 'PREFIX SELECT:<http://e/>\\u0044ELETE{?s<http://e/p>?o}WHERE{?s<http://e/p>?o.?s <http://e/q> SELECT:x}', 'update'],
 ]) {
-  test(`agent#: shapes accept a named query whose prologue has ${name}`, async () => {
-    assert.equal(await sparqlKind(text), 'select', 'the premise: a SPARQL 1.1 parser reads this as a SELECT')
+  test(`agent#: NamedQueryShape passes ${name}; the publishing server's parser decides`, async () => {
+    assert.equal(await sparqlKind(text), kind, `the premise: a SPARQL 1.1 parser reads this as ${kind}`)
     assert.deepEqual(await namedQueryViolations(text), [])
   })
 }
 
-// The same class by the prologue's other parts: a \u escape that SPARQL decodes into the ">" that ends
-// an IRI, or into the newline that ends a comment, lets an update stand where the pattern sees prologue.
-// Every delimiter is escaped too, so no character an IRI may not hold gives the update away.
-const ESCAPED_UPDATE = '\\u003eDELETE\\u007b?s\\u003chttp://e/p\\u003e?o\\u007dWHERE\\u007b?s\\u003chttp://e/p\\u003e?o\\u007d'
-for (const [name, text] of [
-  ['an escaped ">" in a PREFIX IRI', `PREFIX a:<http://e/${ESCAPED_UPDATE}#> SELECT * {}`],
-  ['an escaped ">" in a BASE IRI', `BASE <http://e/${ESCAPED_UPDATE}#> SELECT * {}`],
-  ['an escaped newline in a comment', '# a\\u000ADELETE{?s<http://e/p>?o}WHERE{?s<http://e/p>"""\nSELECT"""}'],
-]) {
-  test(`agent#: shapes reject a named query that SPARQL reads as an update (${name})`, async () => {
-    assert.equal(await sparqlKind(text), 'update', 'the premise: a SPARQL 1.1 parser reads this as an update')
-    assert.ok((await namedQueryViolations(text)).length > 0, `NamedQueryShape passed a SPARQL Update: ${text}`)
-  })
-}
+test('agent#: NamedQuery and its page say the publishing server parses the text and refuses anything but a query', async () => {
+  const { model } = await load('agent')
+  const RULE = /SHALL parse its (queryText|text) with a SPARQL 1\.1 parser and refuse it unless it parses as a query \(`?SELECT`?, `?ASK`?, `?CONSTRUCT`? or `?DESCRIBE`?\)/
+  const RUN_ONCE = /SHOULD run it once before (it stores it|storing it)/
+  const comment = model.byLocal.NamedQuery.comment.replace(/\s+/g, ' ')
+  assert.match(comment, RULE)
+  assert.match(comment, RUN_ONCE)
+  const page = (await readFile(resolve(here, '../site/docs/named-query.md'), 'utf8')).replace(/\*\*/g, '').replace(/\s+/g, ' ')
+  assert.match(page, RULE)
+  assert.match(page, RUN_ONCE)
+  assert.match(page, /makes no claim that the text is a read/)
+})
 
 // ── core# — the stewardship layer ────────────────────────────────────────────────────────────────
 test('core#: every mirror subject carries EXACTLY ONE equivalence axiom to a canonical hydra: IRI', async () => {

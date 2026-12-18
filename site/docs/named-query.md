@@ -41,7 +41,9 @@ A named query is a [`SparqlTool`](/ns/agent#SparqlTool), so it carries its [`que
 
 Storing a query does not make it safe. Anyone allowed to publish a named query can write one that reads more than its caller should see, or that reaches out through `SERVICE` federation. So a server runs every named query **under the caller's authority**, through the same execution containment as an ad-hoc query. A named query is a convenience, never a privilege: it can return only what the caller could have asked for directly.
 
-`NamedQueryShape` checks the coarse structure (a read verb, no obvious mutation keyword, `runBy Server`), as `ExampleQueryShape` does. Like that shape, it is defence in depth; execution containment is the wall. See the [safety posture](/docs/safety/).
+Nor is a named query a read because it starts with `SELECT`. SPARQL is not a regular language, so a pattern can't tell a query from an update: it refuses reads it should allow and lets updates through. A parser can. So a server publishing a named query **SHALL** parse its text with a SPARQL 1.1 parser and refuse it unless it parses as a query (`SELECT`, `ASK`, `CONSTRUCT` or `DESCRIBE`), and **SHOULD** run it once before it stores it, so the agent that published it sees what it returns.
+
+`NamedQueryShape` checks only the structure a shape can: one query text, a string, and `runBy Server`. It makes no claim that the text is a read; the parser makes that one. Execution containment is still the wall. See the [safety posture](/docs/safety/).
 
 ## The definitions
 

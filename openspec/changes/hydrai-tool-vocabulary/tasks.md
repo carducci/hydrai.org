@@ -15,6 +15,12 @@ Read `vocab/vocab.test.mjs`, `vocab/lib.mjs` and `site/docs/safety.md` first.
 - [x] 1.6 Shapes: `ToolShape` (intent at most 140), `NamedQueryShape` (queryText required, runBy
   `Server`), `ToolboxShape`, `CachePolicyShape`; a test of a good and a bad instance.
   (TDD — design D1, D4, D7)
+  Michael's decision, 2026-12-18 (QA walkthrough of PR 6): `NamedQueryShape` carries no regex on
+  `queryText` (no read-form `sh:pattern`, no `sh:not` keyword denylist); only its datatype and
+  count. Whether a named query is a read is decided by the publishing server, which SHALL parse the
+  text with a SPARQL 1.1 parser and refuse it unless it parses as a query, and SHOULD run it once
+  before storing it; `agent.ttl`'s `NamedQuery` and `site/docs/named-query.md` say so. This departs
+  from the read-verb pattern the build first gave the shape, after `ExampleQueryShape`.
 
 ## 2. The site
 
