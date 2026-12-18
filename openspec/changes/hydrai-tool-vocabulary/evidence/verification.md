@@ -170,6 +170,21 @@ client: Test Files  25 passed | 4 skipped (29)
 AGENT-BUILD-RESULT {"status": "pass"}
 ```
 
+## Fix round after the QA kickback (reviews 1 and 2 of PR 6 at `152da0c`, `084f973`)
+
+Review 1 left a test showing that the vocab tests import a SPARQL parser `package.json` did not
+declare. `@traqula/parser-sparql-1-1` is now declared, at the 1.2.0 the lock already held. Review 2 left two tests on
+`review/pr-6`, merged here unchanged. Both pass now:
+
+- **`sh:maxLength` counts characters.** SHACL defines it as SPARQL's STRLEN. The shapes' checker
+  in `vocab/vocab.test.mjs` counted UTF-16 units, so 140 emoji were refused as too long. It now
+  counts code points (`[...v.value].length`). This is the checker's only length count.
+- **CI runs the style check.** `.github/workflows/ci.yml` has a `npm run test:style` step beside
+  `test:vocab` and the client's suite, so every check `npm test` makes also runs on a pull request.
+
+`build-hydrai.sh` passed: vocab 56/56, style 6/6, client 382 passed and 27 skipped, site built,
+`AGENT-BUILD-RESULT {"status": "pass"}`.
+
 ## 4.4 `openspec validate`
 
 ```

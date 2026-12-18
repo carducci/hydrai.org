@@ -362,7 +362,8 @@ function shaclViolations(vocab, data) {
             const ok = kind === 'IRI' ? v.termType === 'NamedNode' : kind === 'BlankNodeOrIRI' ? v.termType !== 'Literal' : v.termType === 'Literal'
             if (!ok) fail(`is not a ${kind}`)
           }
-          if (c('maxLength') && v.value.length > Number(c('maxLength').value)) fail(`is longer than ${c('maxLength').value}`)
+          // SHACL's sh:maxLength is SPARQL's STRLEN, which counts characters, not UTF-16 units.
+          if (c('maxLength') && [...v.value].length > Number(c('maxLength').value)) fail(`is longer than ${c('maxLength').value}`)
           if (c('pattern') && !matches(v, c('pattern').value, c('flags')?.value)) fail('does not match its pattern')
           const not = c('not')
           if (not) {

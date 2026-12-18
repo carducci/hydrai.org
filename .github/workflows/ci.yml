@@ -36,6 +36,9 @@ jobs:
       - name: Vocabulary — parse, validate, purity + Hydra bijection
         run: npm run test:vocab
 
+      - name: Style — STYLE.md's mechanical rules on every page and both READMEs
+        run: npm run test:style
+
       - name: Reference client — full test suite
         # Live tests (HYDRA_LIVE / ANTHROPIC_API_KEY) self-skip without credentials; everything else
         # runs offline, so this is the real conformance gate.
