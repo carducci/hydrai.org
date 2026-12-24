@@ -3,9 +3,9 @@ import type { Quad } from 'n3'
 import { HttpError, type HttpClient } from '../http/client'
 import type { ContextStore } from '../rdf/document-loader'
 import { FINDING_KINDS, type Findings } from '../rdf/findings'
-import { quadsFromJsonLd } from '../rdf/ingest'
+import { quadsFromJsonLd, valuesInDocumentOrder } from '../rdf/ingest'
 import type { SessionGraph } from '../rdf/session-graph'
-import { GRAPHS, HYDRA, LD_LABELS, RDF } from '../rdf/terms'
+import { GRAPHS, HYDRA, LD_LABELS, RDF, RS } from '../rdf/terms'
 import {
   ENVELOPE,
   schemaNameFor,
@@ -13,6 +13,7 @@ import {
   type ToolSurface,
 } from '../project/tools'
 import type { QueryRunner } from '../query/engine'
+import { renderRows } from '../query/results'
 import { renderAffordanceBlock, renderContract, type ValueSetIndex } from '../render/affordances'
 import type { CapabilityModel, ClassCapability, StatusOutcome } from '../vocab/capability'
 import { assessPageSerialisation } from '../vocab/member-serialisation'
@@ -322,17 +323,82 @@ export function createExecutor(options: ExecutorOptions): Executor {
   }
 
   /**
+   * A result set as the table it is (query-results-and-echo, design D1), or `null` for any other
+   * resource.
+   *
+   * Rendered generically, its solutions are blank nodes in no fixed order, which loses `ORDER BY`.
+   * Columns come from `rs:resultVariable` in document order — which the store does not keep, so the
+   * read that just fetched it passes that order in — and rows from `rs:solution` by `rs:index`,
+   * input order where a solution has none. A cell is its binding's `rs:value`: an IRI as one, a
+   * literal by its lexical form, empty when the variable is unbound.
+   */
+  function renderResultSet(iri: string, columns: readonly string[] | null): string | null {
+    if (graph.match(iri, RDF.type, RS.ResultSet, GRAPHS.data).length === 0) return null
+
+    const lines: string[] = []
+    const answers = graph.match(iri, RS.boolean, null, GRAPHS.data)
+    for (const answer of answers) {
+      lines.push(`Answer: ${answer.object.value === 'true' || answer.object.value === '1'}`)
+    }
+
+    const variables = [
+      ...new Set([
+        ...(columns ?? []),
+        ...graph.match(iri, RS.resultVariable, null, GRAPHS.data).map((quad) => quad.object.value),
+      ]),
+    ]
+
+    const solutions = graph.match(iri, RS.solution, null, GRAPHS.data).map((quad, position) => {
+      const [index] = graph.match(quad.object, RS.index, null, GRAPHS.data)
+      const row: Record<string, string> = {}
+      for (const binding of graph.match(quad.object, RS.binding, null, GRAPHS.data)) {
+        const [variable] = graph.match(binding.object, RS.variable, null, GRAPHS.data)
+        const [value] = graph.match(binding.object, RS.value, null, GRAPHS.data)
+        if (variable && value) row[variable.object.value] = value.object.value
+      }
+      const indexed = index ? Number(index.object.value) : Number.NaN
+      return { row, position, index: Number.isFinite(indexed) ? indexed : null }
+    })
+    solutions.sort((a, b) => {
+      if (a.index !== null && b.index !== null && a.index !== b.index) return a.index - b.index
+      if (a.index !== null && b.index === null) return -1
+      if (a.index === null && b.index !== null) return 1
+      return a.position - b.position
+    })
+
+    if (variables.length > 0 || solutions.length > 0 || answers.length === 0) {
+      if (lines.length > 0) lines.push('')
+      lines.push(
+        solutions.length > 0
+          ? renderRows({ variables, rows: solutions.map((solution) => solution.row), truncated: false })
+          : `0 rows.${variables.length > 0 ? ` Columns: ${variables.join(' | ')}.` : ''} ` +
+              `The result set holds no solutions.`,
+      )
+    }
+    return lines.join('\n')
+  }
+
+  /** What `renderResultSet` shows as the table, so it is not repeated as data lines. */
+  const RESULT_SET_TABLE = new Set<string>([RS.resultVariable, RS.solution, RS.boolean])
+
+  /**
    * One resource, under the same names the model was offered inputs under.
    *
    * A single description is an answer, not a data dump: what design D5 and the spec forbid is the
    * *volume* of a materialised collection reaching the context, not the resource the caller asked
    * about by name.
+   *
+   * `columns` is a result set's variables in the order its document declared them, where it was just
+   * read: that order lives in the document and not in the store.
    */
-  function renderResource(iri: string): string {
+  function renderResource(iri: string, columns: readonly string[] | null = null): string {
     const quads = graph.describe(iri)
     if (quads.length === 0) return `Nothing is held about <${iri}>.`
 
+    const table = renderResultSet(iri, columns)
     const lines = [`@id: ${iri}`]
+    // A result set's other statements, its affordances among them, read after its table.
+    const after: string[] = []
     for (const quad of quads.filter((held) => held.subject.value === iri)) {
       if (quad.predicate.value === RDF.type) {
         lines.push(`@type: ${quad.object.value}`)
@@ -340,8 +406,12 @@ export function createExecutor(options: ExecutorOptions): Executor {
       }
       // The operation nodes are rendered as the affordance footer, not as data lines.
       if (quad.predicate.value === HYDRA.operation) continue
-      lines.push(`${schemaNameFor(quad.predicate.value)}: ${renderTerm(quads, quad, 0)}`)
+      if (table !== null && RESULT_SET_TABLE.has(quad.predicate.value)) continue
+      ;(table === null ? lines : after).push(
+        `${schemaNameFor(quad.predicate.value)}: ${renderTerm(quads, quad, 0)}`,
+      )
     }
+    if (table !== null) lines.push('', table, ...(after.length > 0 ? ['', ...after] : []))
 
     // Every result carries the affordances of what it holds, read from the live response graph.
     const footer = affordanceFooter(iri)
@@ -645,7 +715,12 @@ export function createExecutor(options: ExecutorOptions): Executor {
 
     const quads = await quadsOf(response.body, response.url)
     graph.replaceSubject(iri, quads, { url: response.url, kind: 'dereferenced', fetchedAt: new Date() })
-    return { ok: true, content: renderResource(iri), status: response.status, requested: true }
+    const columns = quads.some(
+      (quad) => quad.subject.value === iri && quad.predicate.value === RDF.type && quad.object.value === RS.ResultSet,
+    )
+      ? await valuesInDocumentOrder(JSON.parse(response.body), options.contexts.load, response.url, iri, RS.resultVariable)
+      : null
+    return { ok: true, content: renderResource(iri, columns), status: response.status, requested: true }
   }
 
   /** A write, with the replacement merge and the echo check that go with it. */

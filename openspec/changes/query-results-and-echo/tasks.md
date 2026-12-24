@@ -2,7 +2,7 @@
 
 ## 1. Result sets
 
-- [ ] 1.1 Add the result-set vocabulary's IRIs to `src/rdf/terms.ts` and, in `renderResource` (`src/execute/dispatch.ts`), render a subject typed `rs:ResultSet` as design D1 says, through `renderRows` (`src/query/results.ts`); test the SELECT fixture (rows in `rs:index` order, an unbound cell) and the ASK fixture, and that other resources render unchanged; proof: `npm test` in `examples/hydra-client` (A result set renders as a table)
+- [x] 1.1 Add the result-set vocabulary's IRIs to `src/rdf/terms.ts` and, in `renderResource` (`src/execute/dispatch.ts`), render a subject typed `rs:ResultSet` as design D1 says, through `renderRows` (`src/query/results.ts`); test the SELECT fixture (rows in `rs:index` order, an unbound cell) and the ASK fixture, and that other resources render unchanged; proof: `npm test` in `examples/hydra-client` (A result set renders as a table)
 - [ ] 1.2 When a 2xx body yields no quads, name its content type as design D2 says; test a `text/csv` body; proof: `npm test` in `examples/hydra-client` (A read that holds no RDF names its content type)
 
 ## 2. The write check

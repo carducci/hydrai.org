@@ -58,6 +58,54 @@ export async function quadsFromJsonLd(
   return quadsFromNQuads(nquads, sourceUrl)
 }
 
+/**
+ * The values one subject carries for one predicate, in the order the document gives them.
+ *
+ * RDF holds a repeated predicate as a set, and the N-Quads route above sorts its lines, so the quads
+ * lose the one order a document may still mean by its array: a result set's variables are its
+ * columns, left to right (query-results-and-echo, design D1). Expanded JSON-LD keeps that order. An
+ * IRI is given as its `@id`, a literal by its `@value`; a document that cannot be expanded gives
+ * nothing, and the caller falls back to the store's order.
+ */
+export async function valuesInDocumentOrder(
+  document: unknown,
+  loader: DocumentLoader,
+  sourceUrl: string,
+  subject: string,
+  predicate: string,
+): Promise<string[]> {
+  let expanded: unknown
+  try {
+    expanded = await jsonld.expand(document as jsonld.JsonLdDocument, {
+      documentLoader: loader as never,
+      base: sourceUrl,
+    })
+  } catch {
+    return []
+  }
+
+  const values: string[] = []
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const item of node) visit(item)
+      return
+    }
+    if (node === null || typeof node !== 'object') return
+    const record = node as Record<string, unknown>
+    if (record['@id'] === subject && Array.isArray(record[predicate])) {
+      for (const value of record[predicate] as Record<string, unknown>[]) {
+        const term = value['@id'] ?? value['@value']
+        if (term !== undefined && term !== null) values.push(String(term))
+      }
+    }
+    for (const [key, nested] of Object.entries(record)) {
+      if (key !== predicate) visit(nested)
+    }
+  }
+  visit(expanded)
+  return values
+}
+
 /** Walk the cause chain, including jsonld.js's `details.cause`, looking for our named error. */
 function findContextFetchError(cause: unknown, depth = 0): ContextFetchError | null {
   if (depth > 8 || cause === null || typeof cause !== 'object') return null
