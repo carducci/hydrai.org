@@ -175,6 +175,7 @@ export async function composeSession(
       origin: entrypoint,
       entrypoint: discovered.entrypoint,
       sparqlEndpoint: endpoint,
+      advertisedEndpoint: discovered.sparqlEndpoint,
       prefixes: manifestPrefixes(manifestDeps),
       localQueries,
     }),

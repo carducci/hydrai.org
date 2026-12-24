@@ -6,7 +6,7 @@
 
 ## 2. Refusals instead of the local path
 
-- [ ] 2.1 In `src/query/engine.ts`, with `localQueries: false`, refuse when there is no `sparqlEndpoint` before scoping, and refuse a diverged sync verdict with its per-class counts instead of calling `runLocalPath`, as design D2 says; test no endpoint (zero requests, `engineLoaded()` false), divergence (both counts, only first pages and counts requested, `engineLoaded()` false) and in step (runs remotely) over the fixtures; proof: `npm test` (A server can forbid local query execution)
+- [x] 2.1 In `src/query/engine.ts`, with `localQueries: false`, refuse when there is no `sparqlEndpoint` before scoping, and refuse a diverged sync verdict with its per-class counts instead of calling `runLocalPath`, as design D2 says; test no endpoint (zero requests, `engineLoaded()` false), divergence (both counts, only first pages and counts requested, `engineLoaded()` false) and in step (runs remotely) over the fixtures; proof: `npm test` (A server can forbid local query execution)
 - [ ] 2.2 Test that a runner without `localQueries` still runs locally with no endpoint and on divergence; proof: `npm test` (A server can forbid local query execution)
 
 ## 3. The map

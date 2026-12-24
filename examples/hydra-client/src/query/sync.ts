@@ -79,6 +79,27 @@ function countQuery(classIri: string): string {
   return `SELECT (COUNT(DISTINCT ?s) AS ?n) WHERE { ?s a <${classIri}> }`
 }
 
+/**
+ * One line per class whose counts differ: what the API declares, what the endpoint holds, and how
+ * many are missing. Shared by this check's refusal and the engine's remote-only one.
+ */
+export function divergenceLines(
+  checks: readonly SyncCheck[],
+  prefixes?: ReadonlyMap<string, string>,
+): string[] {
+  return checks
+    .filter((check) => !check.agrees && check.declared !== null && check.held !== null)
+    .map(
+      (check) =>
+        `- ${compactIri(check.classIri, prefixes)}: the API declares ${check.declared}, the endpoint ` +
+        `holds ${check.held}${
+          check.declared !== null && check.held !== null && check.declared > check.held
+            ? ` — ${check.declared - check.held} missing`
+            : ''
+        }.`,
+    )
+}
+
 export async function checkEndpointSync(
   parsed: ParsedQuery,
   scope: QueryScope,
@@ -181,15 +202,7 @@ export async function checkEndpointSync(
         `The query was not run. The SPARQL endpoint does not hold what this API says it has, so an ` +
           `answer from it would be an answer about the endpoint's copy rather than about your data.`,
         '',
-        ...diverged.map(
-          (check) =>
-            `- ${short(check.classIri)}: the API declares ${check.declared}, the endpoint holds ` +
-            `${check.held}${
-              check.declared !== null && check.held !== null && check.declared > check.held
-                ? ` — ${check.declared - check.held} missing`
-                : ''
-            }.`,
-        ),
+        ...divergenceLines(diverged, deps.prefixes),
         '',
         `The endpoint answered without error, which is what makes this worth refusing rather than ` +
           `reporting: a stale copy returns a confident number, not a failure. Either re-sync the ` +

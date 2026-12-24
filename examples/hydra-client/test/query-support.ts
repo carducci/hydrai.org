@@ -89,7 +89,9 @@ export async function harness(
     vocab?: unknown
     routes?: Record<string, Route>
     sparqlEndpoint?: string
+    advertisedEndpoint?: string
     budget?: number
+    localQueries?: boolean
   } = {},
 ): Promise<Harness> {
   const { fetchImpl, requests } = server(options.routes ?? {})
@@ -129,6 +131,8 @@ export async function harness(
     prefixes: new Map([['lend', LEND]]),
     surface,
     ...(options.budget === undefined ? {} : { budget: options.budget }),
+    ...(options.advertisedEndpoint === undefined ? {} : { advertisedEndpoint: options.advertisedEndpoint }),
+    ...(options.localQueries === undefined ? {} : { localQueries: options.localQueries }),
   })
 
   return { runner, graph, findings, trace, requests }
