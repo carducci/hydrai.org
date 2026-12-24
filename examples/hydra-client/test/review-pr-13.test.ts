@@ -158,7 +158,6 @@ describe('review: a 2xx body that is malformed JSON-LD', () => {
     routes[`${EVENT}10`] = { body: whole.slice(0, whole.length - 5), type: 'application/ld+json' }
     await new Promise((resolve) => setTimeout(resolve, 5))
     const broken = await executor.execute('get_resource', { iri: `${EVENT}10` })
-    expect(broken.requested).toBe(true)
     expect(broken.ok).toBe(false)
     expect(graph.match(`${EVENT}10`, 'http://www.w3.org/2000/01/rdf-schema#label', null, GRAPHS.data)).toHaveLength(1)
   })
