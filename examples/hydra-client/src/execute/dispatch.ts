@@ -3,7 +3,7 @@ import type { Quad } from 'n3'
 import { HttpError, type HttpClient } from '../http/client'
 import type { ContextStore } from '../rdf/document-loader'
 import { FINDING_KINDS, type Findings } from '../rdf/findings'
-import { quadsFromJsonLd, valuesInDocumentOrder } from '../rdf/ingest'
+import { isJsonType, quadsFromJsonLd, valuesInDocumentOrder } from '../rdf/ingest'
 import type { SessionGraph } from '../rdf/session-graph'
 import { GRAPHS, HYDRA, LD_LABELS, RDF, RS } from '../rdf/terms'
 import {
@@ -328,11 +328,11 @@ export function createExecutor(options: ExecutorOptions): Executor {
    *
    * Rendered generically, its solutions are blank nodes in no fixed order, which loses `ORDER BY`.
    * Columns come from `rs:resultVariable` in document order — which the store does not keep, so the
-   * read that just fetched it passes that order in — and rows from `rs:solution` by `rs:index`,
+   * read that fetched it records that order in `columnOrder` — and rows from `rs:solution` by `rs:index`,
    * input order where a solution has none. A cell is its binding's `rs:value`: an IRI as one, a
    * literal by its lexical form, empty when the variable is unbound.
    */
-  function renderResultSet(iri: string, columns: readonly string[] | null): string | null {
+  function renderResultSet(iri: string): string | null {
     if (graph.match(iri, RDF.type, RS.ResultSet, GRAPHS.data).length === 0) return null
 
     const lines: string[] = []
@@ -341,12 +341,10 @@ export function createExecutor(options: ExecutorOptions): Executor {
       lines.push(`Answer: ${answer.object.value === 'true' || answer.object.value === '1'}`)
     }
 
-    const variables = [
-      ...new Set([
-        ...(columns ?? []),
-        ...graph.match(iri, RS.resultVariable, null, GRAPHS.data).map((quad) => quad.object.value),
-      ]),
-    ]
+    // The recorded order, for the variables still held; any others after it, in the store's order.
+    const held = graph.match(iri, RS.resultVariable, null, GRAPHS.data).map((quad) => quad.object.value)
+    const ordered = (columnOrder.get(iri) ?? []).filter((variable) => held.includes(variable))
+    const variables = [...new Set([...ordered, ...held])]
 
     const solutions = graph.match(iri, RS.solution, null, GRAPHS.data).map((quad, position) => {
       const [index] = graph.match(quad.object, RS.index, null, GRAPHS.data)
@@ -378,6 +376,13 @@ export function createExecutor(options: ExecutorOptions): Executor {
     return lines.join('\n')
   }
 
+  /**
+   * A result set's variables in the order its document declared them, by IRI, as last read from the
+   * origin: that order lives in the document and not in the store, and a later read served from the
+   * store renders without the document in hand.
+   */
+  const columnOrder = new Map<string, readonly string[]>()
+
   /** What `renderResultSet` shows as the table, so it is not repeated as data lines. */
   const RESULT_SET_TABLE = new Set<string>([RS.resultVariable, RS.solution, RS.boolean])
 
@@ -387,15 +392,12 @@ export function createExecutor(options: ExecutorOptions): Executor {
    * A single description is an answer, not a data dump: what design D5 and the spec forbid is the
    * *volume* of a materialised collection reaching the context, not the resource the caller asked
    * about by name.
-   *
-   * `columns` is a result set's variables in the order its document declared them, where it was just
-   * read: that order lives in the document and not in the store.
    */
-  function renderResource(iri: string, columns: readonly string[] | null = null): string {
+  function renderResource(iri: string): string {
     const quads = graph.describe(iri)
     if (quads.length === 0) return `Nothing is held about <${iri}>.`
 
-    const table = renderResultSet(iri, columns)
+    const table = renderResultSet(iri)
     const lines = [`@id: ${iri}`]
     // A result set's other statements, its affordances among them, read after its table.
     const after: string[] = []
@@ -713,12 +715,13 @@ export function createExecutor(options: ExecutorOptions): Executor {
       }
     }
 
-    // A body that is not JSON at all (CSV, say) holds nothing this client reads as RDF.
+    // A body not served as JSON (CSV, say) holds nothing this client reads as RDF. One served as JSON
+    // that does not parse is a broken read: it fails as before, and never erases what is held.
     let quads: Quad[] = []
     try {
       quads = await quadsOf(response.body, response.url)
     } catch (cause) {
-      if (!(cause instanceof SyntaxError)) throw cause
+      if (!(cause instanceof SyntaxError) || isJsonType(response.contentType)) throw cause
     }
     graph.replaceSubject(iri, quads, { url: response.url, kind: 'dereferenced', fetchedAt: new Date() })
     if (quads.length === 0) {
@@ -732,12 +735,19 @@ export function createExecutor(options: ExecutorOptions): Executor {
         requested: true,
       }
     }
-    const columns = quads.some(
-      (quad) => quad.subject.value === iri && quad.predicate.value === RDF.type && quad.object.value === RS.ResultSet,
-    )
-      ? await valuesInDocumentOrder(JSON.parse(response.body), options.contexts.load, response.url, iri, RS.resultVariable)
-      : null
-    return { ok: true, content: renderResource(iri, columns), status: response.status, requested: true }
+    if (
+      quads.some(
+        (quad) => quad.subject.value === iri && quad.predicate.value === RDF.type && quad.object.value === RS.ResultSet,
+      )
+    ) {
+      columnOrder.set(
+        iri,
+        await valuesInDocumentOrder(JSON.parse(response.body), options.contexts.load, response.url, iri, RS.resultVariable),
+      )
+    } else {
+      columnOrder.delete(iri)
+    }
+    return { ok: true, content: renderResource(iri), status: response.status, requested: true }
   }
 
   /** A write, with the replacement merge and the echo check that go with it. */

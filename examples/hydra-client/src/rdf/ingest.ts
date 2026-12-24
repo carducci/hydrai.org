@@ -149,6 +149,16 @@ function describe(cause: unknown): string {
 }
 
 /**
+ * Whether a `Content-Type` declares JSON: `application/json`, `application/ld+json`, or any `+json`.
+ *
+ * A body so declared that does not parse is broken, not merely something other than RDF.
+ */
+export function isJsonType(contentType: string | null): boolean {
+  const type = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+  return type === 'application/json' || type.endsWith('+json')
+}
+
+/**
  * Pick the serialisation from a `Content-Type`, falling back to JSON-LD.
  *
  * Content negotiation asks for `application/ld+json`, so an unfamiliar type usually means the server

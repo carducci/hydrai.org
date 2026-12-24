@@ -235,12 +235,22 @@ function sameValue(sent: string, returned: string): boolean {
  * A query as what it means: its parse tree, without the prefix and base declarations that only spell
  * it (the parser has already expanded every prefixed name to a full IRI). `null` where it does not
  * parse.
+ *
+ * sparqljs labels the blank nodes of `[ … ]` and `( … )` from a counter that runs on across parses,
+ * so blank nodes are relabelled in the order they first appear: a label only names, as a prefix does.
  */
 function parsedForm(text: string): string | null {
   try {
-    return JSON.stringify(new Parser().parse(text), (key, value: unknown) =>
-      key === 'prefixes' || key === 'base' ? undefined : value,
-    )
+    const labels = new Map<string, string>()
+    return JSON.stringify(new Parser().parse(text), (key, value: unknown) => {
+      if (key === 'prefixes' || key === 'base') return undefined
+      if (value !== null && typeof value === 'object' && (value as Term).termType === 'BlankNode') {
+        const label = (value as Term).value
+        if (!labels.has(label)) labels.set(label, `b${labels.size}`)
+        return { termType: 'BlankNode', value: labels.get(label) }
+      }
+      return value
+    })
   } catch {
     return null
   }

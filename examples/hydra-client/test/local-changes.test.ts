@@ -60,16 +60,19 @@ const PINNED: Record<string, string[]> = {
   ],
   'src/execute/dispatch.ts': [
     'if (graph.match(iri, RDF.type, RS.ResultSet, GRAPHS.data).length === 0) return null',
-    'const table = renderResultSet(iri, columns)',
+    'const table = renderResultSet(iri)',
+    'const columnOrder = new Map<string, readonly string[]>()',
+    'if (!(cause instanceof SyntaxError) || isJsonType(response.contentType)) throw cause',
     '`which holds no RDF this client reads, so nothing is held about it.`,',
   ],
   'src/rdf/terms.ts': [
     "rs: 'http://www.w3.org/2001/sw/DataAccess/tests/result-set#',",
     'export const RS = {',
   ],
-  'src/rdf/ingest.ts': ['export async function valuesInDocumentOrder('],
+  'src/rdf/ingest.ts': ['export async function valuesInDocumentOrder(', 'export function isJsonType(contentType: string | null): boolean {'],
   'src/execute/payload.ts': [
-    "key === 'prefixes' || key === 'base' ? undefined : value,",
+    "if (key === 'prefixes' || key === 'base') return undefined",
+    "if (!labels.has(label)) labels.set(label, `b${labels.size}`)",
     'const same = quad.predicate.value === HYDRAI.queryText ? sameQuery : sameValue',
   ],
 }
