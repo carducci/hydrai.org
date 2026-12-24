@@ -16,6 +16,6 @@
 
 ## 4. verify
 
-- [ ] 4.1 Run `npm test` and `npm run build` at the repository root; both pass
-- [ ] 4.2 Run `npm run typecheck` and `npm test` in `examples/hydra-client`; both pass
-- [ ] 4.3 Run `npx openspec validate query-remote-only --strict`; it passes
+- [x] 4.1 Run `npm test` and `npm run build` at the repository root; both pass
+- [x] 4.2 Run `npm run typecheck` and `npm test` in `examples/hydra-client`; both pass
+- [x] 4.3 Run `npx openspec validate query-remote-only --strict`; it passes
