@@ -133,6 +133,14 @@ npm run mcp        # start the stdio server (vite-node mcp/index.ts)
   session exactly as `main.ts` does and stores it in a bounded, idle-evicting store; a lost handle
   refuses toward reconnection and names the entry point it was minted for. Tokens come from
   `HYDRA_MCP_TOKEN` (preferred) or a `connect` argument, and never appear in a handle, result, or log.
+- **`localQueries`** (an option to `createHydraMcpServer`, default `true`) decides whether `sparql`
+  may run a query in the server's own process. With `false`, a query runs only on a SPARQL endpoint
+  that answered `connect`'s probe and that the sync check finds in step with the API. With no such
+  endpoint the query is refused and nothing is requested; with an endpoint out of step it is refused
+  with the API's count and the endpoint's. No collection is materialised for a query and the local
+  engine (Comunica) is never loaded, so a server holding many users' sessions keeps none of their
+  graphs in its memory. The session map says which of these applies. The default keeps the local
+  path, which the page uses.
 - **Refusals are results**, never `isError`. A gate refusal reaches the model as ordinary content
   carrying the full contract; an MCP client treating it as a protocol failure would retry blindly.
 - **The trace goes to stderr** with its elapsed/kind prefix: the operator's server-log view, zero

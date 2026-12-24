@@ -117,7 +117,7 @@ export async function probeOntology(
 export function assessTier(
   graph: SessionGraph,
   discovered: Pick<DiscoveredApi, 'sparqlEndpoint' | 'sparqlReachable'>,
-  extras: { ontology: boolean; contextResolved: boolean; ontologyAdvertised?: boolean },
+  extras: { ontology: boolean; contextResolved: boolean; ontologyAdvertised?: boolean; localQueries?: boolean },
 ): TierAssessment {
   const evidence: TierEvidence = {
     vocabulary: graph.match(null, null, null, GRAPHS.vocab).length > 0,
@@ -133,9 +133,14 @@ export function assessTier(
   // Advertised and dead is the case worth naming: this deployment has been in both states within one
   // session with the advertisement unchanged, which is why reachability is probed and not assumed.
   if (evidence.sparqlAdvertised && !evidence.sparqlReachable) {
+    // What happens instead depends on the host: one that keeps SPARQL off its own process refuses the
+    // query rather than computing it here (query-remote-only, design D3).
     caveats.push(
-      'A SPARQL endpoint is advertised but did not answer. Operating without it — analytics will be ' +
-        'computed locally over materialised collections, gated on completeness.',
+      extras.localQueries === false
+        ? 'A SPARQL endpoint is advertised but did not answer. Operating without it — analytics are ' +
+            "refused, since this host runs queries only on the API's own endpoint."
+        : 'A SPARQL endpoint is advertised but did not answer. Operating without it — analytics will be ' +
+            'computed locally over materialised collections, gated on completeness.',
     )
   }
   // Found-but-not-advertised is the case worth naming: the ontology was reached only by dereferencing

@@ -392,6 +392,37 @@ describe('a stale endpoint degrades to local execution (deterministic-agent-surf
     expect(sent[0]).toMatch(/COUNT\(DISTINCT/)
   })
 
+  describe.each([
+    ['without localQueries', {}],
+    ['with localQueries: true', { localQueries: true }],
+  ])('a runner %s keeps the local path (query-remote-only)', (_label, option) => {
+    // The browser client composes its runner this way, so query-remote-only must leave it as it was.
+    it('runs locally when no endpoint answered', async () => {
+      const { runner } = await harness({ ...option, vocab: finesVocab, routes: pagedStacks(3, 25, fine) })
+
+      const outcome = await runner.run(`${PREFIXES}\nSELECT (COUNT(*) AS ?n) WHERE { ?f a lend:Fine }`)
+
+      expect(outcome.ok).toBe(true)
+      expect(outcome.ranOn).toBe('local')
+      expect(engineLoaded()).toBe(true)
+    })
+
+    it('runs locally when the endpoint is out of step', async () => {
+      const { runner } = await harness({
+        ...option,
+        sparqlEndpoint: `${API}/sparql`,
+        routes: { ...pagedStacks(300, 25), [`POST ${API}/sparql`]: () => ({ text: bindings('n', 10) }) },
+      })
+
+      const outcome = await runner.run(`${PREFIXES}\nSELECT (COUNT(*) AS ?n) WHERE { ?t a lend:Tome }`)
+
+      expect(outcome.ok).toBe(true)
+      expect(outcome.ranOn).toBe('local')
+      expect(outcome.content).toMatch(/Computed locally/)
+      expect(engineLoaded()).toBe(true)
+    })
+  })
+
   it('does not re-run a remote execution failure locally, even with the sync check passed', async () => {
     // The inverse pin design D1 calls for: a future refactor that "unifies" the two branches has to
     // break this test to do it.

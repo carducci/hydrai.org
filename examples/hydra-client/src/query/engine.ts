@@ -15,7 +15,7 @@ import { isParseFailure, parseQuery, type ParsedQuery } from './parse'
 import { isRemoteFailure, runRemotely } from './remote'
 import { renderRows, type QueryRows } from './results'
 import { scopeQuery, type ScopedCollection } from './scope'
-import { checkEndpointSync } from './sync'
+import { checkEndpointSync, divergenceLines } from './sync'
 
 /**
  * Analytics without an endpoint (tasks 7.1 to 7.4, design D7).
@@ -36,6 +36,9 @@ import { checkEndpointSync } from './sync'
  * holds what the API says it has — because *reachable is not synchronised*, and the probe establishes
  * only the first. Every one of those failures produces a number rather than an error, which is why
  * all three refuse rather than warn.
+ *
+ * A server built with `localQueries: false` has no local branch: with no answering endpoint, or an
+ * endpoint the sync gate finds out of step, it refuses instead of materialising (query-remote-only).
  */
 
 export interface QueryOutcome {
@@ -65,6 +68,11 @@ export interface QueryEngineDeps {
    * would send the query somewhere that does not answer and report the failure as the API's.
    */
   readonly sparqlEndpoint: string | null
+  /**
+   * The endpoint the entry point advertised, answering or not. Read only to name it in a refusal when
+   * {@link localQueries} is `false` and it did not answer; never routed to.
+   */
+  readonly advertisedEndpoint?: string | null
   readonly prefixes?: ReadonlyMap<string, string>
   /** Members one materialisation may retrieve before asking. Design D5: a budget, not a cap. */
   readonly budget?: number
@@ -77,6 +85,12 @@ export interface QueryEngineDeps {
    * cannot drift.
    */
   readonly surface?: ToolSurface
+  /**
+   * Whether a query may run in this process. Absent or `true`, the local path answers when no
+   * endpoint did and when the endpoint is out of step. `false` makes both of those refusals: a server
+   * that holds many users' sessions should not hold a whole collection in its memory to answer one.
+   */
+  readonly localQueries?: boolean
 }
 
 export interface QueryRunner {
@@ -90,6 +104,7 @@ function refuse(content: string, requested = false): QueryOutcome {
 
 export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
   const budget = deps.budget ?? 10_000
+  const localQueries = deps.localQueries ?? true
   const short = (iri: string) => compactIri(iri, deps.prefixes)
 
   /** Predicates an aggregate reads, resolved through the variables the query bound them to. */
@@ -366,6 +381,20 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
 
   return {
     async run(query: string): Promise<QueryOutcome> {
+      if (!localQueries && deps.sparqlEndpoint === null) {
+        // Before parsing, scoping or anything else: with nowhere to run it, the query's own faults
+        // are beside the point, and the model should learn that before it rewrites anything.
+        deps.trace.log('No SPARQL endpoint answered, and this server runs no query itself.', 'error')
+        return refuse(
+          `The query was not run. This server runs queries only on the API's own SPARQL endpoint, ` +
+            `and none answered at connect: ` +
+            (deps.advertisedEndpoint
+              ? `one was advertised at <${deps.advertisedEndpoint}>, but it did not answer.`
+              : `the entry point advertises none.`) +
+            ` Nothing was requested.`,
+        )
+      }
+
       const parsed = parseQuery(query)
       if (isParseFailure(parsed)) {
         deps.trace.log('The query did not parse — nothing was run.', 'error')
@@ -448,6 +477,31 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
           if (diverged.length === 0) {
             deps.trace.log('The endpoint is not in step with the API — the query was not run.', 'error')
             return { ok: false, content: sync.refusal, ranOn: null, requested: sync.requested }
+          }
+
+          if (!localQueries) {
+            // The degrade below materialises every scoped collection in this process, which is
+            // exactly what a remote-only server exists not to do. The counts are the whole answer.
+            deps.trace.log(
+              'The endpoint is out of step with the API, and this server runs no query itself — refused.',
+              'error',
+            )
+            return {
+              ok: false,
+              content: [
+                `The query was not run. This server runs queries only on the API's own SPARQL ` +
+                  `endpoint, and that endpoint does not hold what the API says it has, so its answer ` +
+                  `would be about the endpoint's copy rather than about your data.`,
+                '',
+                ...divergenceLines(diverged, deps.prefixes),
+                '',
+                `The endpoint answered without error, which is what makes this worth refusing: a ` +
+                  `stale copy returns a confident number, not a failure. It answers again once the ` +
+                  `endpoint is back in step with the API.`,
+              ].join('\n'),
+              ranOn: null,
+              requested: sync.requested,
+            }
           }
 
           const evidence = diverged

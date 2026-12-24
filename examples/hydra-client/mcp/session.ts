@@ -84,6 +84,26 @@ export function entrypointOf(handle: string): string | null {
 }
 
 /**
+ * The map's SPARQL line: where this session's queries will run.
+ *
+ * With `localQueries` false the runner refuses rather than materialising, so the line must not
+ * promise a local path the session will never take (query-remote-only, design D3).
+ */
+function describeEndpoint(answering: string | null, advertised: string | null, localQueries: boolean): string {
+  if (answering) return `SPARQL runs on the advertised endpoint <${answering}>.`
+  if (!localQueries) {
+    return (
+      `SPARQL is not available on this server: it runs queries only on the API's own endpoint, and ` +
+      (advertised ? `the one advertised at <${advertised}> did not answer.` : `none answered.`)
+    )
+  }
+  return advertised
+    ? `A SPARQL endpoint was advertised at <${advertised}> but did not answer; ` +
+        `queries run locally over materialised collections.`
+    : `No SPARQL endpoint is advertised; queries run locally over materialised collections.`
+}
+
+/**
  * Compose a session against an entry point, exactly as the page's connect does.
  *
  * The token is read here and passed only to the transport; it is never returned, logged, or embedded
@@ -94,7 +114,9 @@ export async function composeSession(
   entrypoint: string,
   token: string | null,
   trace: Trace,
+  options: { readonly localQueries?: boolean } = {},
 ): Promise<Session> {
+  const localQueries = options.localQueries ?? true
   const graph = createSessionGraph()
   const findings = createFindings()
   const contexts = createContextStore()
@@ -116,6 +138,7 @@ export async function composeSession(
     ontology: ontology.available,
     contextResolved: discovered.contextsUnreachable.length === 0 && discovered.contextUsable,
     ontologyAdvertised: discovered.ontologyUrl !== null,
+    localQueries,
   })
   trace.log(`Capability tier: ${assessment.tier}`, 'info')
   for (const caveat of assessment.caveats) trace.log(caveat, 'warn')
@@ -173,16 +196,13 @@ export async function composeSession(
       origin: entrypoint,
       entrypoint: discovered.entrypoint,
       sparqlEndpoint: endpoint,
+      advertisedEndpoint: discovered.sparqlEndpoint,
       prefixes: manifestPrefixes(manifestDeps),
+      localQueries,
     }),
   })
 
-  const endpointDisposition = endpoint
-    ? `SPARQL runs on the advertised endpoint <${endpoint}>.`
-    : discovered.sparqlEndpoint
-      ? `A SPARQL endpoint was advertised at <${discovered.sparqlEndpoint}> but did not answer; ` +
-        `queries run locally over materialised collections.`
-      : `No SPARQL endpoint is advertised; queries run locally over materialised collections.`
+  const endpointDisposition = describeEndpoint(endpoint, discovered.sparqlEndpoint, localQueries)
 
   const map = [
     `Capability tier: ${assessment.tier}.`,
