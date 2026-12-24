@@ -117,7 +117,14 @@ export interface SessionGraph {
   ingest(quads: readonly Quad[], source: IngestSource): void
   /** A connect-time document — vocabulary, shapes, ontology, context — into its own stable graph. */
   ingestDocument(quads: readonly Quad[], graph: GraphName): void
-  /** Every statement held about a subject. */
+  /**
+   * Every statement held about a subject, with its blank nodes: the concise bounded description.
+   *
+   * The subject's own quads and, recursively, those of every blank node they reach, each once. Hydra
+   * nests example queries, templates and mappings in blank nodes, and a blank node cannot be passed
+   * back here by IRI, so a description without them renders those values "(empty)". An IRI object is
+   * never followed: that is another resource, with its own description.
+   */
   describe(iri: string): Quad[]
   /** Replace everything held about a subject. Used after a write echoes the new representation. */
   replaceSubject(iri: string, quads: readonly Quad[], source: IngestSource): void
@@ -317,7 +324,22 @@ export function createSessionGraph(): SessionGraph {
     },
 
     describe(iri) {
-      return store.getQuads(namedNode(iri), null, null, dataGraph)
+      /*
+       * The concise bounded description: the subject's quads, then those of every blank node they
+       * reach, each blank node expanded once so a cycle ends. A named node is never queued — it is
+       * another resource, and following it would pull that resource into this one's description.
+       */
+      const described = store.getQuads(namedNode(iri), null, null, dataGraph)
+      const seenBlankNodes = new Set<string>()
+      const pending = described.map((q) => q.object).filter((o) => o.termType === 'BlankNode')
+      for (let next = pending.shift(); next; next = pending.shift()) {
+        if (seenBlankNodes.has(next.value)) continue
+        seenBlankNodes.add(next.value)
+        const nested = store.getQuads(next, null, null, dataGraph)
+        described.push(...nested)
+        pending.push(...nested.map((q) => q.object).filter((o) => o.termType === 'BlankNode'))
+      }
+      return described
     },
 
     replaceSubject(iri, quads, source) {
