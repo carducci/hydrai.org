@@ -77,6 +77,12 @@ export interface QueryEngineDeps {
    * cannot drift.
    */
   readonly surface?: ToolSurface
+  /**
+   * Whether a query may run in this process. Absent or `true`, the local path answers when no
+   * endpoint did and when the endpoint is out of step. `false` makes both of those refusals: a server
+   * that holds many users' sessions should not hold a whole collection in its memory to answer one.
+   */
+  readonly localQueries?: boolean
 }
 
 export interface QueryRunner {

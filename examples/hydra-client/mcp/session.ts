@@ -94,7 +94,9 @@ export async function composeSession(
   entrypoint: string,
   token: string | null,
   trace: Trace,
+  options: { readonly localQueries?: boolean } = {},
 ): Promise<Session> {
+  const localQueries = options.localQueries ?? true
   const graph = createSessionGraph()
   const findings = createFindings()
   const contexts = createContextStore()
@@ -174,6 +176,7 @@ export async function composeSession(
       entrypoint: discovered.entrypoint,
       sparqlEndpoint: endpoint,
       prefixes: manifestPrefixes(manifestDeps),
+      localQueries,
     }),
   })
 

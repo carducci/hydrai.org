@@ -51,6 +51,12 @@ export interface HydraMcpServerOptions {
   readonly defaultToken?: string | null
   /** Where the operator trace is written. Defaults to stderr; injectable for tests. */
   readonly logSink?: (line: string) => void
+  /**
+   * Whether `sparql` may run a query in this process. Defaults to `true`. With `false`, a query runs
+   * only on an endpoint that answered connect's probe and that the sync check finds in step; every
+   * other query is refused, so no collection is materialised and the local engine is never loaded.
+   */
+  readonly localQueries?: boolean
 }
 
 /** A tool result carrying text. Never `isError` — refusals are results (design D7). */
@@ -77,6 +83,7 @@ export function createHydraMcpServer(options: HydraMcpServerOptions = {}): Hydra
   const defaultToken =
     options.defaultToken !== undefined ? options.defaultToken : process.env['HYDRA_MCP_TOKEN'] ?? null
   const sink = options.logSink ?? ((line: string) => process.stderr.write(`${line}\n`))
+  const localQueries = options.localQueries ?? true
 
   pipeTrace(trace, sink)
 
@@ -122,7 +129,7 @@ export function createHydraMcpServer(options: HydraMcpServerOptions = {}): Hydra
     try {
       trace.start()
       trace.log(`connect ${entrypoint}`, 'info')
-      const session = await composeSession(entrypoint, token, trace)
+      const session = await composeSession(entrypoint, token, trace, { localQueries })
       store.put(session)
       return text(
         `Session handle (pass as "${SESSION_ARG}" to every other tool): ${session.handle}\n\n` +

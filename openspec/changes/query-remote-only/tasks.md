@@ -2,7 +2,7 @@
 
 ## 1. The option
 
-- [ ] 1.1 Add `localQueries?: boolean` to `HydraMcpServerOptions` (`mcp/server.ts`) and thread it through the session composition in `mcp/session.ts` to `createQueryRunner` as `QueryEngineDeps.localQueries`, default `true`, as design D1 says; proof: `npm run typecheck` (A server can forbid local query execution)
+- [x] 1.1 Add `localQueries?: boolean` to `HydraMcpServerOptions` (`mcp/server.ts`) and thread it through the session composition in `mcp/session.ts` to `createQueryRunner` as `QueryEngineDeps.localQueries`, default `true`, as design D1 says; proof: `npm run typecheck` (A server can forbid local query execution)
 
 ## 2. Refusals instead of the local path
 
