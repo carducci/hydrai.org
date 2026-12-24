@@ -7,7 +7,7 @@
 
 ## 2. The write check
 
-- [ ] 2.1 In `src/execute/payload.ts`, compare `hydrai:queryText` by parsed query as design D3 says, using `sparqljs` as `src/query/parse.ts` does; test each known reprinting, a changed query, a dropped query, an unparseable pair and an unchanged non-query predicate; proof: `npm test` in `examples/hydra-client` (A query in a write's echo is compared by meaning)
+- [x] 2.1 In `src/execute/payload.ts`, compare `hydrai:queryText` by parsed query as design D3 says, using `sparqljs` as `src/query/parse.ts` does; test each known reprinting, a changed query, a dropped query, an unparseable pair and an unchanged non-query predicate; proof: `npm test` in `examples/hydra-client` (A query in a write's echo is compared by meaning)
 
 ## 3. Documentation
 
