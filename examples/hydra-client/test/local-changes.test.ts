@@ -17,6 +17,11 @@ import { describe, expect, it } from 'vitest'
  * rendered resource shows its nested values (Mago's example queries) instead of "(empty)". Its walk
  * is pinned the same way.
  *
+ * query-results-and-echo changed four more: `follow` and `get_resource` show an `rs:ResultSet` as a
+ * table (`src/execute/dispatch.ts`, its terms in `src/rdf/terms.ts`, its column order read by
+ * `src/rdf/ingest.ts`), a read that holds no RDF names its content type, and the write check compares
+ * `hydrai:queryText` by parsed query (`src/execute/payload.ts`).
+ *
  * This file is an adaptation (`sync-upstream.mjs` never touches it).
  */
 const PINNED: Record<string, string[]> = {
@@ -52,6 +57,20 @@ const PINNED: Record<string, string[]> = {
     'const nested = store.getQuads(next, null, null, dataGraph)',
     'described.push(...nested)',
     "pending.push(...nested.map((q) => q.object).filter((o) => o.termType === 'BlankNode'))",
+  ],
+  'src/execute/dispatch.ts': [
+    'if (graph.match(iri, RDF.type, RS.ResultSet, GRAPHS.data).length === 0) return null',
+    'const table = renderResultSet(iri, columns)',
+    '`which holds no RDF this client reads, so nothing is held about it.`,',
+  ],
+  'src/rdf/terms.ts': [
+    "rs: 'http://www.w3.org/2001/sw/DataAccess/tests/result-set#',",
+    'export const RS = {',
+  ],
+  'src/rdf/ingest.ts': ['export async function valuesInDocumentOrder('],
+  'src/execute/payload.ts': [
+    "key === 'prefixes' || key === 'base' ? undefined : value,",
+    'const same = quad.predicate.value === HYDRAI.queryText ? sameQuery : sameValue',
   ],
 }
 
