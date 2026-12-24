@@ -30,8 +30,15 @@ const LD_CONTEXT = ['http://www.w3.org/ns/hydra/context.jsonld', { lend: LEND }]
 
 const fixturePath = fileURLToPath(new URL('./fixtures/library-vocab.json', import.meta.url))
 
-/** Boot the fixture-backed API on an ephemeral port; returns the origin and a stop handle. */
-async function startFakeHydra(): Promise<{ origin: string; server: HttpServer; posted: unknown[] }> {
+/**
+ * Boot the fixture-backed API on an ephemeral port; returns the origin and a stop handle.
+ *
+ * With `sparql`, the entry point advertises `void:sparqlEndpoint` at `/sparql`, which answers the
+ * connect probe.
+ */
+async function startFakeHydra(
+  options: { sparql?: boolean } = {},
+): Promise<{ origin: string; server: HttpServer; posted: unknown[] }> {
   // Placeholder — rewritten to the real origin once the OS assigns a port below.
   let origin = ''
   const posted: unknown[] = []
@@ -58,8 +65,17 @@ async function startFakeHydra(): Promise<{ origin: string; server: HttpServer; p
     if (path === '/Api/') {
       // The vocabulary is advertised relatively, so the round-trip also exercises the client's
       // RFC 8288 resolution (task 1.1) end-to-end through the MCP boundary.
-      send(200, { '@context': LD_CONTEXT, '@id': `${origin}/Api/`, '@type': 'EntryPoint' },
-        `</Api/Vocab>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"`)
+      send(200, {
+        '@context': LD_CONTEXT,
+        '@id': `${origin}/Api/`,
+        '@type': 'EntryPoint',
+        ...(options.sparql ? { 'http://rdfs.org/ns/void#sparqlEndpoint': { '@id': `${origin}/sparql` } } : {}),
+      }, `</Api/Vocab>; rel="http://www.w3.org/ns/hydra/core#apiDocumentation"`)
+      return
+    }
+    if (path === '/sparql' && options.sparql && request.method === 'POST') {
+      response.writeHead(200, { 'Content-Type': 'application/sparql-results+json' })
+      response.end(JSON.stringify({ head: {}, boolean: true }))
       return
     }
     if (path === '/Api/Vocab') {
@@ -101,9 +117,9 @@ async function startFakeHydra(): Promise<{ origin: string; server: HttpServer; p
 }
 
 /** A connected SDK client ↔ shell pair sharing one session store. */
-async function connectPair(store = createSessionStore()) {
+async function connectPair(store = createSessionStore(), options: { localQueries?: boolean } = {}) {
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair()
-  const { server } = createHydraMcpServer({ store, logSink: () => undefined, defaultToken: null })
+  const { server } = createHydraMcpServer({ store, logSink: () => undefined, defaultToken: null, ...options })
   await server.connect(serverTransport)
   const client = new Client({ name: 'round-trip', version: '0' })
   await client.connect(clientTransport)
@@ -242,6 +258,51 @@ describe('the MCP shell drives the runtime end to end', () => {
     const result = await call(other, 'follow', { session: minted, iri: `${fake.origin}/stacks` })
     const body = textOf(result)
     expect(body).toContain(`${fake.origin}/Api/`)
+  })
+})
+
+describe('a server created with localQueries: false (query-remote-only)', () => {
+  const servers: HttpServer[] = []
+
+  afterAll(async () => {
+    await Promise.all(servers.map((server) => new Promise<void>((resolve) => server.close(() => resolve()))))
+  })
+
+  async function connectRemoteOnly(options: { sparql?: boolean }) {
+    const fake = await startFakeHydra(options)
+    servers.push(fake.server)
+    const { client } = await connectPair(createSessionStore(), { localQueries: false })
+    const body = textOf(await call(client, 'connect', { entrypoint: `${fake.origin}/Api/` }))
+    const handle = /pass as "session" to every other tool\): (\S+)/.exec(body)?.[1] ?? ''
+    return { fake, client, body, handle }
+  }
+
+  it('says in the map that SPARQL is not available when no endpoint is advertised', async () => {
+    const { body } = await connectRemoteOnly({})
+
+    expect(body).toContain(
+      `SPARQL is not available on this server: it runs queries only on the API's own endpoint, and none answered.`,
+    )
+    expect(body).not.toMatch(/run locally/)
+  })
+
+  it('refuses sparql in that session rather than answering locally', async () => {
+    const { client, handle } = await connectRemoteOnly({})
+
+    const result = await call(client, 'sparql', {
+      session: handle,
+      query: `PREFIX lend: <${LEND}>\nSELECT (COUNT(?t) AS ?n) WHERE { ?t a lend:Tome }`,
+    })
+
+    expect(result.isError).toBeFalsy()
+    expect(textOf(result)).toMatch(/runs queries only on the API's own SPARQL endpoint/)
+  })
+
+  it('names the endpoint in the map when it answers the probe', async () => {
+    const { fake, body } = await connectRemoteOnly({ sparql: true })
+
+    expect(body).toContain(`SPARQL runs on the advertised endpoint <${fake.origin}/sparql>.`)
+    expect(body).not.toMatch(/run locally/)
   })
 })
 

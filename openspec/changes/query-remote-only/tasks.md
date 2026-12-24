@@ -11,7 +11,7 @@
 
 ## 3. The map
 
-- [ ] 3.1 In `mcp/session.ts`, write the disposition line of design D3 when `localQueries` is false; test both lines; proof: `npm test` (The session map states where queries run)
+- [x] 3.1 In `mcp/session.ts`, write the disposition line of design D3 when `localQueries` is false; test both lines; proof: `npm test` (The session map states where queries run)
 - [ ] 3.2 Document `localQueries` where `examples/hydra-client/README.md` describes the MCP server's options; proof: `npm test` (A server can forbid local query execution)
 
 ## 4. verify
