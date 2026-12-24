@@ -713,8 +713,25 @@ export function createExecutor(options: ExecutorOptions): Executor {
       }
     }
 
-    const quads = await quadsOf(response.body, response.url)
+    // A body that is not JSON at all (CSV, say) holds nothing this client reads as RDF.
+    let quads: Quad[] = []
+    try {
+      quads = await quadsOf(response.body, response.url)
+    } catch (cause) {
+      if (!(cause instanceof SyntaxError)) throw cause
+    }
     graph.replaceSubject(iri, quads, { url: response.url, kind: 'dereferenced', fetchedAt: new Date() })
+    if (quads.length === 0) {
+      // Design D2: "nothing is held" alone does not say what came back, and that is what to report.
+      return {
+        ok: true,
+        content:
+          `<${iri}> answered ${response.status} with ${response.contentType ?? 'no Content-Type'}, ` +
+          `which holds no RDF this client reads, so nothing is held about it.`,
+        status: response.status,
+        requested: true,
+      }
+    }
     const columns = quads.some(
       (quad) => quad.subject.value === iri && quad.predicate.value === RDF.type && quad.object.value === RS.ResultSet,
     )

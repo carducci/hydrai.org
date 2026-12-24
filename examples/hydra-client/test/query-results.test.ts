@@ -205,3 +205,22 @@ describe('a result set renders as a table', () => {
     )
   })
 })
+
+describe('a read that holds no RDF names its content type', () => {
+  it('names text/csv for a 200 CSV body', async () => {
+    const csv = { body: 'lead,fee\nhttp://localhost:1648/Api/Event/10,100.00\n', type: 'text/csv' }
+    const executor = await executorServing({ [RESULT]: csv })
+    const outcome = await executor.execute('get_resource', { iri: RESULT })
+    expect(outcome.content).toBe(
+      `<${RESULT}> answered 200 with text/csv, which holds no RDF this client reads, so nothing is held about it.`,
+    )
+    expect(outcome.content).not.toContain('Nothing is held')
+  })
+
+  it('names the type of a JSON body that yields no quads, through follow', async () => {
+    const plain = { body: JSON.stringify({ lead: 'x' }), type: 'application/json' }
+    const executor = await executorServing({ [RESULT]: plain })
+    const outcome = await executor.execute('follow', { iri: RESULT })
+    expect(outcome.content).toContain('answered 200 with application/json, which holds no RDF this client reads')
+  })
+})
