@@ -7,7 +7,7 @@
 
 ## 2. The rendering
 
-- [ ] 2.1 Add a test that renders the entry point of `test/fixtures/mago-entrypoint.json` through `get_resource` (the MCP server, as `test/mcp.test.ts` does, or the executor, as `test/execute.test.ts` does) and asserts the scenario "The Mago entry point's example queries"; proof: `npm test` (A rendered resource shows its nested values)
+- [x] 2.1 Add a test that renders the entry point of `test/fixtures/mago-entrypoint.json` through `get_resource` (the MCP server, as `test/mcp.test.ts` does, or the executor, as `test/execute.test.ts` does) and asserts the scenario "The Mago entry point's example queries"; proof: `npm test` (A rendered resource shows its nested values)
 
 ## 3. The pin
 
