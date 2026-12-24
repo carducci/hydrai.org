@@ -9,6 +9,11 @@
 - **WHEN** `get_resource` reads a JSON-LD `rs:ResultSet` with variables `lead` and `fee` and three solutions given in the order index 3, 1, 2
 - **THEN** the result shows the columns `lead` and `fee` and the rows in the order 1, 2, 3
 
+#### Scenario: A result set with affordances
+
+- **WHEN** the `rs:ResultSet` also carries a `hydra:operation` and a link to its tool
+- **THEN** the table is shown, and the operation and the link are rendered after it as on any resource
+
 #### Scenario: An unbound variable
 
 - **WHEN** a solution has no binding for `fee`

@@ -29,7 +29,10 @@ client ingests it like any document. `renderResource` checks the subject's type:
 it renders a table through `renderRows`, columns from `rs:resultVariable` (in document order), rows
 from `rs:solution` sorted by `rs:index`, cells from each solution's `rs:binding`
 (`rs:variable` → `rs:value`, an IRI shown as one, a literal by its lexical form). `rs:boolean`
-renders as `true` or `false`. Everything else renders as today.
+renders as `true` or `false`. The result set's other statements (its hydra and hydrai affordances,
+which Mago sends with `application/ld+json` and leaves out of `application/json`: Michael,
+2026-12-24, "application/ld+json includes hydra/hydrai affordances. That's the only distinction")
+render after the table as they do on any resource. Everything else renders as today.
 
 *Alternative rejected:* reading `application/sparql-results+json` in `follow` and `get_resource`
 (Pax's first proposal). Michael: "Plain json really has no place in this world."

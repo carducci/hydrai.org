@@ -85,3 +85,36 @@ even requests to the API for application/json give `@id` and `@context` and `@ty
 Agreed: the named-query result answers in the house syntax. That's an `rs:ResultSet` as JSON-LD, with `@context`, `@id` and `@type`, whether the client asks for `application/ld+json` or plain `application/json`, and a client is free to ignore everything beyond that.
 
 I'm writing it now. A client that names a SPARQL results format still gets it, since that's an explicit standard request; that's my call, and you can veto it on the spec PR. `/Api/Sparql` keeps the SPARQL Protocol. First I'm checking how the in-flight MagoTech fixes on `feature/mago-sparql` were filed, so the Mago half follows the same path.
+
+**Pax** (2026-12-24 21:09Z):
+
+I've written up and filed the plan for mago#1879 the way you set it: the named query's result is RDF in the house syntax, so the client doesn't learn plain JSON. Nothing is built yet.
+
+**MagoTech fix, mago#1882** (on `feature/mago-sparql`, in the Windows queue now):
+- `/Result` answers JSON-LD in the W3C result-set vocabulary: an `rs:ResultSet` with `@context`, `@id` and `@type`. That holds whether the client asks for `ld+json`, `json`, anything, or nothing.
+- Rows come back in order through `rs:index`, and an ASK comes back as `rs:boolean`.
+- A client that names a SPARQL results format still gets it. That was my call; veto it if you'd rather drop it.
+- It also amends named-queries D6 and its spec in the change folder, quoting you.
+
+**hydrai.org story, mago#1881:** [spec PR 12](https://github.com/carducci/hydrai.org/pull/12), `query-results-and-echo`.
+- `follow` and `get_resource` show an `rs:ResultSet` as a table, in `rs:index` order.
+- A successful response with no RDF names its format instead of "Nothing is held".
+- The write check compares `hydrai:queryText` by meaning, so a query Mago reprints reads as saved. Every other field is checked as before.
+- The story stays deferred until you merge PR 12 and release it. When its own pull request is ready, I'll walk you through it before you merge, since hydrai.org has no QA lane.
+- I validated the spec with `openspec`; I didn't check whether PR 12's CI has finished.
+
+**Ledger:** both sit under feature mago#1880, in the named-queries epic (mago#1764). Dax has a "For Dax:" comment on mago#1879, and its `agenda:pax` is cleared. I've told your monitoring thread.
+
+**Not verified:** how Mago really reprints a query. The builder's tests cover the reprintings we know about; your QA on ChatGPT's "QA: Active lead recorded fees" query settles it.
+
+**Still needed before your re-QA:**
+- mago#1881 merged.
+- mago-mcp moving its HydraClient pin to that merge (supervisor `local_72e5b2b5` picks that up).
+- mago#1882 and mago#1878 done.
+- PR 138 back on the QA build.
+
+Have you merged hydrai.org PR 12, and shall I release mago#1881, or not yet?
+
+**Michael** (2026-12-24 21:09Z):
+
+application/ld+json includes hydra/hydrai affordances. That's the only distinction
