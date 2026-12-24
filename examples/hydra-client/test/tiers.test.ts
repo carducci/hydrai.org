@@ -109,6 +109,19 @@ describe('tier detection', () => {
       expect(assessment.caveats.join(' ')).toMatch(/locally/i)
     })
 
+    it('says analytics are refused, not computed locally, when the host keeps queries off its process', async () => {
+      const graph = await graphWith({ vocab: true, shapes: true })
+      const assessment = assessTier(
+        graph,
+        { sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: false },
+        { ontology: true, contextResolved: true, localQueries: false },
+      )
+
+      expect(assessment.caveats.join(' ')).toMatch(/advertised but did not answer/i)
+      expect(assessment.caveats.join(' ')).toMatch(/refused/i)
+      expect(assessment.caveats.join(' ')).not.toMatch(/locally/i)
+    })
+
     it('does not claim T2 from shapes alone when no context resolved', async () => {
       // Each tier requires the ones beneath it. Claiming T2 would claim payload keys the client cannot
       // resolve, which is a promise it cannot keep.

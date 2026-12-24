@@ -138,6 +138,7 @@ export async function composeSession(
     ontology: ontology.available,
     contextResolved: discovered.contextsUnreachable.length === 0 && discovered.contextUsable,
     ontologyAdvertised: discovered.ontologyUrl !== null,
+    localQueries,
   })
   trace.log(`Capability tier: ${assessment.tier}`, 'info')
   for (const caveat of assessment.caveats) trace.log(caveat, 'warn')
