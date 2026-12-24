@@ -2,7 +2,7 @@
 
 ## 1. The description
 
-- [ ] 1.1 In `examples/hydra-client/test/session-graph.test.ts`, add the three scenarios of "A description carries its blank nodes" (nested, cycle, named resource not followed); they fail against today's `describe`; proof: `npm test` (A description carries its blank nodes)
+- [x] 1.1 In `examples/hydra-client/test/session-graph.test.ts`, add the three scenarios of "A description carries its blank nodes" (nested, cycle, named resource not followed); they fail against today's `describe`; proof: `npm test` (A description carries its blank nodes)
 - [ ] 1.2 In `src/rdf/session-graph.ts`, make `describe` return the concise bounded description as design D1 says, and update its doc comment on `SessionGraph`; the 1.1 tests pass; proof: `npm test` (A description carries its blank nodes)
 
 ## 2. The rendering

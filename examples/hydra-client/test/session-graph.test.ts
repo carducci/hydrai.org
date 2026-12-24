@@ -128,6 +128,62 @@ describe('the session graph', () => {
     })
   })
 
+  describe('a description carries its blank nodes', () => {
+    const ENTRY = 'http://example.test/Api/'
+    const OTHER = 'http://example.test/Api/Other'
+    const ex = (local: string) => `http://example.test/ns#${local}`
+
+    it('includes nested blank nodes, and nothing else', () => {
+      const quads = quadsFromTurtle(
+        `@prefix ex: <http://example.test/ns#> .
+         <${ENTRY}> ex:example [ ex:intent "Count users" ; ex:over [ ex:endpoint "sparql" ] ] .
+         <${OTHER}> ex:name "Other" .`,
+        ENTRY,
+      )
+      graph.ingest(quads, { url: ENTRY, kind: 'dereferenced', fetchedAt: new Date() })
+
+      // The resource's own quad, the outer blank node's two, the inner blank node's one.
+      const held = graph.describe(ENTRY)
+      expect(held).toHaveLength(4)
+      expect(held.map((q) => q.predicate.value).sort()).toEqual(
+        [ex('endpoint'), ex('example'), ex('intent'), ex('over')].sort(),
+      )
+    })
+
+    it('ends a cycle of blank nodes, holding each quad once', () => {
+      const quads = quadsFromTurtle(
+        `@prefix ex: <http://example.test/ns#> .
+         <${ENTRY}> ex:first _:a .
+         _:a ex:next _:b .
+         _:b ex:next _:a .`,
+        ENTRY,
+      )
+      graph.ingest(quads, { url: ENTRY, kind: 'dereferenced', fetchedAt: new Date() })
+
+      const held = graph.describe(ENTRY)
+      expect(held).toHaveLength(3)
+      const keys = held.map((q) => `${q.subject.value} ${q.predicate.value} ${q.object.value}`)
+      expect(new Set(keys).size).toBe(3)
+    })
+
+    it('does not follow a named resource', () => {
+      // An IRI is another resource: following it would drag its data into this one's description.
+      const quads = quadsFromTurtle(
+        `@prefix ex: <http://example.test/ns#> .
+         <${ENTRY}> ex:example [ ex:overEndpoint <${OTHER}> ] .
+         <${OTHER}> ex:name "Other" ; ex:detail [ ex:note "deeper" ] .`,
+        ENTRY,
+      )
+      graph.ingest(quads, { url: ENTRY, kind: 'dereferenced', fetchedAt: new Date() })
+
+      const held = graph.describe(ENTRY)
+      expect(held.some((q) => q.object.value === OTHER)).toBe(true)
+      expect(held.some((q) => q.subject.value === OTHER)).toBe(false)
+      expect(held.map((q) => q.predicate.value)).not.toContain(ex('note'))
+      expect(held).toHaveLength(2)
+    })
+  })
+
   describe('replacing a subject after a write', () => {
     it('drops the stale description rather than merging with it', () => {
       graph.ingest(dereferencedQuads, { url: JANE, kind: 'dereferenced', fetchedAt: new Date() })
