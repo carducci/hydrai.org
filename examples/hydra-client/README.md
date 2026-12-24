@@ -18,6 +18,17 @@ before it writes a query, and to publish a query it will run again. `search_coll
 parameter whose default is a run-time value (a `hydrai:RunTimeValue`, such as an API's "today")
 unset, so the server resolves it.
 
+A tool's result is a resource too, in the W3C's result-set vocabulary from the SPARQL test suite
+(`http://www.w3.org/2001/sw/DataAccess/tests/result-set#`). When `follow` or `get_resource` reads an
+`rs:ResultSet`, it shows a table: the `rs:resultVariable`s as columns, one row per `rs:solution` in
+`rs:index` order, an unbound cell left empty, and rows past the `sparql` control's budget counted
+rather than listed. An ASK's `rs:boolean` reads as `true` or `false`. The result set's other
+statements and its affordances follow the table. A successful read whose body holds no RDF names
+the content type that came back. When a write's echo carries a `hydrai:queryText`, the client
+compares it with the query it sent by parsed query, so a server that reprints the text (its own
+spacing and keyword case, full IRIs for prefixed names) is seen to have persisted it; every other
+field is compared by value, as before.
+
 Two invariants carry most of the weight:
 
 > Above the graph layer there is no JSON. Above the execution layer there are no URLs.

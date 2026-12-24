@@ -11,7 +11,7 @@
 
 ## 3. Documentation
 
-- [ ] 3.1 Say in `examples/hydra-client/README.md` how `follow` and `get_resource` show a result set, and that a query's echo is compared by meaning; proof: `npm test` at the root (A result set renders as a table)
+- [x] 3.1 Say in `examples/hydra-client/README.md` how `follow` and `get_resource` show a result set, and that a query's echo is compared by meaning; proof: `npm test` at the root (A result set renders as a table)
 
 ## 4. verify
 
