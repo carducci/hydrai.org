@@ -11,7 +11,7 @@
 
 ## 3. The pin
 
-- [ ] 3.1 Add `src/rdf/session-graph.ts` and the walk's distinctive lines to `PINNED` in `test/local-changes.test.ts`, and name this change in its comment, as design D3 says; proof: `npm test` (The change survives a sync from upstream)
+- [x] 3.1 Add `src/rdf/session-graph.ts` and the walk's distinctive lines to `PINNED` in `test/local-changes.test.ts`, and name this change in its comment, as design D3 says; proof: `npm test` (The change survives a sync from upstream)
 
 ## 4. verify
 

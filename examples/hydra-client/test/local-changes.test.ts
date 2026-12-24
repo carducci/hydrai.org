@@ -12,6 +12,11 @@ import { describe, expect, it } from 'vitest'
  * carries them, each line below must still be in its file; a sync that drops one fails here, naming
  * the file and the line. When upstream has them, `sync:check` shows no drift and this list can go.
  *
+ * render-nested-blank-nodes changed a fifth: `describe` in `src/rdf/session-graph.ts` returns the
+ * concise bounded description, the subject's quads with those of every blank node they reach, so a
+ * rendered resource shows its nested values (Mago's example queries) instead of "(empty)". Its walk
+ * is pinned the same way.
+ *
  * This file is an adaptation (`sync-upstream.mjs` never touches it).
  */
 const PINNED: Record<string, string[]> = {
@@ -39,6 +44,15 @@ const PINNED: Record<string, string[]> = {
     "expect(description).toContain(\"Before writing a query, look for a tool that already answers it: the API's toolbox\")",
     "expect(ORCHESTRATION).toContain(\"Before writing a sparql query, look for a tool that already answers it: the API's toolbox\")",
   ],
+  'src/rdf/session-graph.ts': [
+    'const seenBlankNodes = new Set<string>()',
+    "const pending = described.map((q) => q.object).filter((o) => o.termType === 'BlankNode')",
+    'if (seenBlankNodes.has(next.value)) continue',
+    'seenBlankNodes.add(next.value)',
+    'const nested = store.getQuads(next, null, null, dataGraph)',
+    'described.push(...nested)',
+    "pending.push(...nested.map((q) => q.object).filter((o) => o.termType === 'BlankNode'))",
+  ],
 }
 
 /** The lines of `file` that are not in it, each compared trimmed, so indentation alone is no change. */
@@ -49,7 +63,7 @@ function missingLines(text: string, pinned: string[]): string[] {
 
 describe('local changes to pristine files survive a sync from upstream', () => {
   for (const [file, pinned] of Object.entries(PINNED)) {
-    it(`${file} still has its hydrAI 0.2 lines`, () => {
+    it(`${file} still has its local lines`, () => {
       const text = readFileSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), 'utf8')
       const missing = missingLines(text, pinned)
       expect(
