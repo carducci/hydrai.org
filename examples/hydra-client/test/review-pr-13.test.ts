@@ -25,7 +25,6 @@ import magoVocab from './fixtures/mago-vocab.json'
  */
 const ENTRY = 'http://localhost:1648/Api/'
 const RESULT = `${ENTRY}NamedQuery/abc/Result`
-const ASK = `${ENTRY}NamedQuery/def/Result`
 const EVENT = `${ENTRY}Event/`
 
 const CONTEXT = {
@@ -66,13 +65,6 @@ const SELECT = {
   ],
   'hydra:operation': [{ '@type': 'hydra:Operation', 'hydra:method': 'GET' }],
   'rdfs:seeAlso': { '@id': `${ENTRY}NamedQuery/abc` },
-}
-
-const ASK_RESULT = {
-  '@context': CONTEXT,
-  '@id': ASK,
-  '@type': 'rs:ResultSet',
-  'rs:boolean': true,
 }
 
 interface Served {
