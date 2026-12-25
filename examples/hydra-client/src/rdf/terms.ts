@@ -53,6 +53,8 @@ export const NS = {
    * server-provided value under these terms as untrusted by default (see `agent/orientation.ts`).
    */
   hydrai: 'https://hydrai.org/ns/agent#',
+  /** The W3C result-set vocabulary, from the SPARQL test suite: a query's answer as RDF. */
+  rs: 'http://www.w3.org/2001/sw/DataAccess/tests/result-set#',
 } as const
 
 export const RDF = {
@@ -127,6 +129,27 @@ export const HYDRAI = {
   intent: `${NS.hydrai}intent`,
   queryText: `${NS.hydrai}queryText`,
   overEndpoint: `${NS.hydrai}overEndpoint`,
+} as const
+
+/**
+ * A query's answer as RDF (query-results-and-echo, design D1).
+ *
+ * A result set is a resource like any other, in the house syntax: its variables, one solution per
+ * row with an index that keeps `ORDER BY`, and a binding per bound variable. An ASK's answer is
+ * `boolean`. The W3C terms say exactly this, so the client reads them rather than inventing its own.
+ */
+export const RS = {
+  ResultSet: `${NS.rs}ResultSet`,
+  ResultSolution: `${NS.rs}ResultSolution`,
+  ResultBinding: `${NS.rs}ResultBinding`,
+  resultVariable: `${NS.rs}resultVariable`,
+  solution: `${NS.rs}solution`,
+  binding: `${NS.rs}binding`,
+  variable: `${NS.rs}variable`,
+  value: `${NS.rs}value`,
+  index: `${NS.rs}index`,
+  boolean: `${NS.rs}boolean`,
+  size: `${NS.rs}size`,
 } as const
 
 /**
