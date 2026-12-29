@@ -7,7 +7,7 @@
 
 ## 2. The next page
 
-- [ ] 2.1 Carry `next` on `QueryRows` and show it as design D2, for `sparql`; the four fixtures and the character-for-character test; proof: `npm test` in `examples/hydra-client` (A next page offered as a query is shown whole)
+- [x] 2.1 Carry `next` on `QueryRows` and show it as design D2, for `sparql`; the four fixtures and the character-for-character test; proof: `npm test` in `examples/hydra-client` (A next page offered as a query is shown whole)
 - [ ] 2.2 Show it for `follow` and `get_resource`, and leave out the plain `next:` line; proof: `npm test` in `examples/hydra-client` (A result set's next page is offered to follow)
 - [ ] 2.3 Reword the client's own cut as design D3, with the publish sentence over the capability model; update the tests that pin the old wording; proof: `npm test` in `examples/hydra-client` (Rows the client does not list are never said to be held)
 

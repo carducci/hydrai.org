@@ -1,8 +1,11 @@
 import jsonld from 'jsonld'
 
+import { rebaseAndDisclose, type DisclosureDeps } from '../execute/origin'
 import type { DocumentLoader } from '../rdf/document-loader'
 import type { SessionGraph, TermLike } from '../rdf/session-graph'
-import { GRAPHS, RDF, RS } from '../rdf/terms'
+import { GRAPHS, HYDRA, HYDRAI, RDF, RS } from '../rdf/terms'
+
+import type { NextPage } from './results'
 
 /**
  * A result set read out of a graph (query-results-and-echo, design D1; read-json-ld-result-sets, D1).
@@ -17,6 +20,8 @@ export interface ResultSetReading {
   readonly rows: readonly Record<string, string>[]
   /** An ASK's `rs:boolean`, as many as were given; empty for a `SELECT`. */
   readonly answers: readonly boolean[]
+  /** The next page its `hydra:next` describes, or `null` when it has none. */
+  readonly next: NextPage | null
 }
 
 /**
@@ -113,5 +118,37 @@ export function readResultSet(
     return a.position - b.position
   })
 
-  return { variables, rows: solutions.map((solution) => solution.row), answers }
+  return { variables, rows: solutions.map((solution) => solution.row), answers, next: readNext(graph, subject) }
+}
+
+/**
+ * A next page's IRI on the session's origin, after the usual rebasing and its disclosure; any other
+ * shape as it was.
+ */
+export function rebaseNext(next: NextPage | null, deps: DisclosureDeps): NextPage | null {
+  if (next === null || !('iri' in next)) return next
+  return { iri: rebaseAndDisclose(next.iri, "A result set's hydra:next", deps) }
+}
+
+/**
+ * The result set's `hydra:next`, as the shape it is (design D2): a node carrying `hydrai:queryText` is a
+ * query, with its `hydrai:overEndpoint`; any other IRI is a page to read; anything else is unread.
+ */
+function readNext(graph: Pick<SessionGraph, 'match'>, subject: TermLike): NextPage | null {
+  const [next] = graph.match(subject, HYDRA.next, null, GRAPHS.data)
+  if (!next) return null
+  const target = next.object
+
+  if (target.termType === 'NamedNode' || target.termType === 'BlankNode') {
+    const [text] = graph.match(target, HYDRAI.queryText, null, GRAPHS.data)
+    if (text && text.object.termType === 'Literal') {
+      const [endpoint] = graph.match(target, HYDRAI.overEndpoint, null, GRAPHS.data)
+      return {
+        query: text.object.value,
+        endpoint: endpoint && endpoint.object.termType === 'NamedNode' ? endpoint.object.value : null,
+      }
+    }
+  }
+  if (target.termType === 'NamedNode') return { iri: target.value }
+  return { unread: true }
 }

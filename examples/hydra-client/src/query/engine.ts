@@ -13,6 +13,7 @@ import { checkTerms, compactIri, describeUndeclared } from './gate'
 import { runLocally } from './local'
 import { isParseFailure, parseQuery, type ParsedQuery } from './parse'
 import { isRemoteFailure, runRemotely } from './remote'
+import { rebaseNext } from './result-set'
 import { renderRows, type QueryRows } from './results'
 import { scopeQuery, type ScopedCollection } from './scope'
 import { checkEndpointSync, divergenceLines } from './sync'
@@ -283,7 +284,8 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
   }
 
   function present(result: QueryRows, where: 'remote' | 'local', note?: string): QueryOutcome {
-    const rendered = renderRows(result)
+    const next = rebaseNext(result.next ?? null, deps)
+    const rendered = renderRows({ ...result, next }, { endpoint: deps.sparqlEndpoint })
     return {
       ok: true,
       content: note ? `${note}\n\n${rendered}` : rendered,

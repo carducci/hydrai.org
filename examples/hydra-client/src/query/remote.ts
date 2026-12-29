@@ -169,5 +169,5 @@ async function readJsonLd(body: string, sourceUrl: string, loader: DocumentLoade
   if (boolean !== undefined && read.variables.length === 0 && read.rows.length === 0) {
     return { variables: ['result'], rows: [{ result: String(boolean) }], truncated: false }
   }
-  return { variables: read.variables, rows: read.rows, truncated: false }
+  return { variables: read.variables, rows: read.rows, truncated: false, next: read.next }
 }
