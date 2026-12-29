@@ -16,5 +16,5 @@
 
 - [x] 3.1 For each row of design's table, introduce the fault, see the named test fail, and undo it; quote each
   failing test's name in the pull request
-- [ ] 3.2 Run `npm test` and `npm run build`; both pass
-- [ ] 3.3 Run `openspec validate map-greeting-to-mcp-instructions --strict`; it passes
+- [x] 3.2 Run `npm test` and `npm run build`; both pass
+- [x] 3.3 Run `openspec validate map-greeting-to-mcp-instructions --strict`; it passes
