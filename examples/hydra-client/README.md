@@ -21,13 +21,34 @@ unset, so the server resolves it.
 A tool's result is a resource too, in the W3C's result-set vocabulary from the SPARQL test suite
 (`http://www.w3.org/2001/sw/DataAccess/tests/result-set#`). When `follow` or `get_resource` reads an
 `rs:ResultSet`, it shows a table: the `rs:resultVariable`s as columns, one row per `rs:solution` in
-`rs:index` order, an unbound cell left empty, and rows past the `sparql` control's budget counted
-rather than listed. An ASK's `rs:boolean` reads as `true` or `false`. The result set's other
+`rs:index` order, an unbound cell left empty, and rows past the `sparql` control's budget of 50
+counted rather than listed. An ASK's `rs:boolean` reads as `true` or `false`. The result set's other
 statements and its affordances follow the table. A successful read whose body holds no RDF names
 the content type that came back. When a write's echo carries a `hydrai:queryText`, the client
 compares it with the query it sent by parsed query, so a server that reprints the text (its own
 spacing and keyword case, full IRIs for prefixed names) is seen to have persisted it; every other
 field is compared by value, as before.
+
+`sparql` asks the endpoint for `application/ld+json` first and `application/sparql-results+json`
+second, and the response's content type decides how it is read. A JSON-LD answer is an
+`rs:ResultSet`, read by the same code as one `follow` reads, into a graph of its own: the rows are an
+answer, so none of them lands in the session's store. A standard endpoint answers in the standard
+format and its rows read as before. An answer in neither (an HTML error page, say) is reported with
+its content type.
+
+A result set says where its next page is with `hydra:next`, and the client shows that after the
+table, as the server gave it. An IRI is a page to read with `follow`. A node carrying a
+`hydrai:queryText` over the session's own endpoint (its `hydrai:overEndpoint`) is a query to send to
+`sparql`, shown in full in a fenced block so the model can send it character for character. A query
+over another endpoint, or a node of any other shape, says more rows follow and that the client reads
+no way to them. The client never sends a next page itself; the model asks for it, and the query passes
+the same gates as any other.
+
+When the client lists fewer rows than it was given, it says which (`Rows 1–50 of 60.`), and that the
+rest can be had by an aggregate, or by sending the query again with an `ORDER BY`, a `LIMIT` of at
+most 50 and an `OFFSET`. Where the API declares an operation that takes a `hydrai:NamedQuery`, it adds
+that publishing the query gives its result pages to follow. It does not say the other rows are held:
+they are not.
 
 Two invariants carry most of the weight:
 
