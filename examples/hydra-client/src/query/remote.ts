@@ -122,13 +122,23 @@ export async function runRemotely(
   }
   /*
    * Any other type is read as SPARQL results JSON, as it was before JSON-LD was asked for: an endpoint
-   * that labels the standard body `application/json`, or sends no type, answers as it always did.
+   * that labels the standard body `application/json`, or sends no type, answers as it always did. A body
+   * that is not SPARQL results JSON is not read as zero rows: an endpoint that writes the JSON-LD it was
+   * asked for with a generic JSON writer labels it `application/json`, so it is read as JSON-LD, and is
+   * unreadable when it holds no result set either.
    */
-  let parsed: SparqlResults
+  let parsed: unknown
   try {
-    parsed = JSON.parse(response.body) as SparqlResults
+    parsed = JSON.parse(response.body)
   } catch {
     return unreadable()
+  }
+  if (!isSparqlResults(parsed)) {
+    try {
+      return await readJsonLd(response.body, response.url || endpoint, loader)
+    } catch (cause) {
+      return unreadable(`: ${cause instanceof Error ? cause.message : String(cause)}`)
+    }
   }
 
   if (typeof parsed.boolean === 'boolean') {
@@ -143,6 +153,21 @@ export async function runRemotely(
   })
 
   return { variables: [...variables], rows, truncated: false }
+}
+
+/**
+ * Whether a parsed body is SPARQL results JSON: an object with a boolean `boolean`, or a `head` object
+ * and, where present, a `results` object whose `bindings` is an array.
+ */
+function isSparqlResults(parsed: unknown): parsed is SparqlResults {
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return false
+  const candidate = parsed as Record<string, unknown>
+  if (typeof candidate['boolean'] === 'boolean') return true
+  const isObject = (value: unknown) => typeof value === 'object' && value !== null && !Array.isArray(value)
+  if (!isObject(candidate['head'])) return false
+  const results = candidate['results']
+  if (results === undefined) return true
+  return isObject(results) && Array.isArray((results as Record<string, unknown>)['bindings'])
 }
 
 /** The media type of a `Content-Type`, without its parameters. */

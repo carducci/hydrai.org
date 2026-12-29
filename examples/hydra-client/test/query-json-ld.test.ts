@@ -160,6 +160,16 @@ describe('the sparql tool reads a JSON-LD answer', () => {
       expect(isRemoteFailure(result) ? [] : result.rows).toHaveLength(SELECT_JSON.results.bindings.length)
     },
   )
+
+  it.each([['application/json; charset=utf-8'], ['text/plain'], [null]])(
+    'reads JSON-LD labelled %s as JSON-LD, not as zero rows',
+    async (type) => {
+      const { http, loader } = endpointServing(JSON.stringify(SELECT_LD), type)
+      const result = await runRemotely('SELECT * WHERE { ?s ?p ?o }', ENDPOINT, http, loader)
+      expect(isRemoteFailure(result) ? result.reason : null).toBeNull()
+      expect(isRemoteFailure(result) ? [] : result.rows).toHaveLength(SELECT_LD['rs:solution'].length)
+    },
+  )
 })
 
 describe('an answer the client cannot read', () => {
@@ -185,4 +195,14 @@ describe('an answer the client cannot read', () => {
     expect(isRemoteFailure(result) && result.reason).toMatch(/holds no rs:ResultSet/)
     expect(isRemoteFailure(result) && result.reason).toContain('application/ld+json')
   })
+
+  it.each([['{}'], ['{"error":"busy"}'], ['{"results":{"bindings":[]}}'], ['null'], ['[]'], ['42']])(
+    'refuses JSON that is neither format, %s, rather than showing zero rows',
+    async (body) => {
+      const { http, loader } = endpointServing(body, 'application/json')
+      const result = await runRemotely('SELECT * WHERE { ?s ?p ?o }', ENDPOINT, http, loader)
+      expect(isRemoteFailure(result) && result.reason).toMatch(/could not read/)
+      expect(isRemoteFailure(result) && result.reason).toContain('Content-Type was application/json.')
+    },
+  )
 })
