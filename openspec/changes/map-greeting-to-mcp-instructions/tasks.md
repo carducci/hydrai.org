@@ -7,9 +7,9 @@
 
 ## 2. The pages
 
-- [ ] 2.1 Correct the Orientation row in `site/docs/vocabulary.md`, with the test that no page says "died
+- [x] 2.1 Correct the Orientation row in `site/docs/vocabulary.md`, with the test that no page says "died
   with"; proof: `npm test` (The vocabulary says how a greeting maps to MCP instructions)
-- [ ] 2.2 Add a section on MCP to `site/docs/greeting.md`, and one sentence to `site/docs/safety.md`, as design
+- [x] 2.2 Add a section on MCP to `site/docs/greeting.md`, and one sentence to `site/docs/safety.md`, as design
   D2 and `STYLE.md`; proof: `npm test` (Only the API's publisher delivers its greeting as instructions)
 
 ## 3. verify

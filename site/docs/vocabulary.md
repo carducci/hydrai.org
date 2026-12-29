@@ -77,7 +77,7 @@ Path form is **locked**: `https://hydrai.org/ns/core#` and `https://hydrai.org/n
 
 | Need | Near-miss standards | Why they fall short | Term |
 | --- | --- | --- | --- |
-| **Orientation** | MCP `instructions`; `rdfs:comment` | MCP's died with `initialize`; `rdfs:comment` is not agent-directed | [`greeting`](/docs/greeting/) |
+| **Orientation** | MCP `instructions`; `rdfs:comment` | MCP's `instructions` belongs to one protocol's connection, and a greeting to the API (the API's own MCP server can send its greeting as `instructions`); `rdfs:comment` is not agent-directed | [`greeting`](/docs/greeting/) |
 | **Worked examples** | SPARQL SD; `void:exampleResource` | Nothing carries *(intent, query, endpoint)* as data | [`exampleQuery`](/docs/example-query/) → `intent`, `queryText`, `overEndpoint` |
 | **Range / bound** | Hydra `IriTemplateMapping` | Two vars on one property are two equalities; cannot say "≥" | `lowerBoundOf` / `upperBoundOf` *(harvest pending)* |
 | **Action semantics** | HTTP idempotency; schema.org `Action` | `hydra:operation` carries no consequence metadata | `reversibility`, `sideEffect`, `cost` *(harvest pending)* |
