@@ -154,7 +154,7 @@ export async function checkEndpointSync(
     let held: number | null = null
     if (declared !== null) {
       requested = true
-      const counted = await runRemotely(countQuery(entry.memberClassIri), deps.endpoint, deps.http)
+      const counted = await runRemotely(countQuery(entry.memberClassIri), deps.endpoint, deps.http, deps.contexts.load)
       if (isRemoteFailure(counted)) {
         reason = `the endpoint could not be counted: ${counted.reason}`
       } else {

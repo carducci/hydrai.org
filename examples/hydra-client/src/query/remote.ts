@@ -1,5 +1,10 @@
 import type { HttpClient } from '../http/client'
+import type { DocumentLoader } from '../rdf/document-loader'
+import { quadsFromJsonLd } from '../rdf/ingest'
+import { createSessionGraph } from '../rdf/session-graph'
+import { GRAPHS } from '../rdf/terms'
 
+import { readResultSet, resultSetSubject, variablesInDocumentOrder } from './result-set'
 import type { QueryRows } from './results'
 
 /**
@@ -24,6 +29,14 @@ import type { QueryRows } from './results'
 
 /** The standard result serialisation. Asking for it by name is what makes the response parseable. */
 const RESULTS_JSON = 'application/sparql-results+json'
+
+/**
+ * A result set as JSON-LD, the house syntax, where the endpoint serves it (read-json-ld-result-sets,
+ * design D1). Asked for first; the standard format second, because a standard endpoint does not serve
+ * JSON-LD for a `SELECT` and this client is generic.
+ */
+const LD_JSON = 'application/ld+json'
+export const RESULTS_ACCEPT = `${LD_JSON}, ${RESULTS_JSON};q=0.9`
 
 interface SparqlBinding {
   readonly type: string
@@ -56,6 +69,7 @@ export async function runRemotely(
   query: string,
   endpoint: string,
   http: HttpClient,
+  loader: DocumentLoader,
 ): Promise<QueryRows | RemoteFailure> {
   let response
   try {
@@ -63,7 +77,7 @@ export async function runRemotely(
       method: 'POST',
       body: `query=${encodeURIComponent(query)}`,
       contentType: 'application/x-www-form-urlencoded',
-      accept: RESULTS_JSON,
+      accept: RESULTS_ACCEPT,
     })
   } catch (cause) {
     return {
@@ -90,16 +104,29 @@ export async function runRemotely(
     }
   }
 
+  const type = mediaType(response.contentType)
+  const unreadable = (why = ''): RemoteFailure => ({
+    failed: true,
+    reason:
+      `The SPARQL endpoint at <${endpoint}> answered ${response.status} with an answer this client ` +
+      `could not read as ${LD_JSON} or ${RESULTS_JSON}${why}. Content-Type was ` +
+      `${response.contentType ?? 'absent'}.`,
+  })
+
+  if (type === LD_JSON) {
+    try {
+      return await readJsonLd(response.body, response.url || endpoint, loader)
+    } catch (cause) {
+      return unreadable(`: ${cause instanceof Error ? cause.message : String(cause)}`)
+    }
+  }
+  if (type !== RESULTS_JSON) return unreadable()
+
   let parsed: SparqlResults
   try {
     parsed = JSON.parse(response.body) as SparqlResults
   } catch {
-    return {
-      failed: true,
-      reason:
-        `The SPARQL endpoint at <${endpoint}> answered ${response.status} with a body that is not ` +
-        `${RESULTS_JSON}. Content-Type was ${response.contentType ?? 'absent'}.`,
-    }
+    return unreadable()
   }
 
   if (typeof parsed.boolean === 'boolean') {
@@ -114,4 +141,33 @@ export async function runRemotely(
   })
 
   return { variables: [...variables], rows, truncated: false }
+}
+
+/** The media type of a `Content-Type`, without its parameters. */
+function mediaType(contentType: string | null): string {
+  return (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+}
+
+/**
+ * An answer served as JSON-LD, read as an `rs:ResultSet` (read-json-ld-result-sets, design D1).
+ *
+ * Into a graph of its own, never the session's store: rows are an answer, not resources, and the store
+ * has no use for them. An ASK reads as the same one-row `result` the standard format gives, so the rows
+ * shown do not depend on which format the endpoint chose. A document holding no result set throws, and
+ * the caller reports it as unreadable.
+ */
+async function readJsonLd(body: string, sourceUrl: string, loader: DocumentLoader): Promise<QueryRows> {
+  const document: unknown = JSON.parse(body)
+  const answer = createSessionGraph()
+  answer.ingestDocument(await quadsFromJsonLd(document, loader, sourceUrl), GRAPHS.data)
+
+  const subject = resultSetSubject(answer)
+  const read = subject === null ? null : readResultSet(answer, subject, await variablesInDocumentOrder(document, loader, sourceUrl))
+  if (read === null) throw new Error('it holds no rs:ResultSet')
+
+  const [boolean] = read.answers
+  if (boolean !== undefined && read.variables.length === 0 && read.rows.length === 0) {
+    return { variables: ['result'], rows: [{ result: String(boolean) }], truncated: false }
+  }
+  return { variables: read.variables, rows: read.rows, truncated: false }
 }

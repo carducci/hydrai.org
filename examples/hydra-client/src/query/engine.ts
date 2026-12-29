@@ -536,7 +536,7 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
         }
 
         deps.trace.log(`Running the query on the endpoint at ${deps.sparqlEndpoint}`, 'sparql')
-        const result = await runRemotely(query, deps.sparqlEndpoint, deps.http)
+        const result = await runRemotely(query, deps.sparqlEndpoint, deps.http, deps.contexts.load)
         if (isRemoteFailure(result)) {
           // Not retried locally. Two runs of one query answering from different datasets, with
           // nothing in the result saying which, is worse than one honest failure.

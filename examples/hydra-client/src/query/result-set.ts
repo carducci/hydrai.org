@@ -1,3 +1,6 @@
+import jsonld from 'jsonld'
+
+import type { DocumentLoader } from '../rdf/document-loader'
 import type { SessionGraph, TermLike } from '../rdf/session-graph'
 import { GRAPHS, RDF, RS } from '../rdf/terms'
 
@@ -14,6 +17,52 @@ export interface ResultSetReading {
   readonly rows: readonly Record<string, string>[]
   /** An ASK's `rs:boolean`, as many as were given; empty for a `SELECT`. */
   readonly answers: readonly boolean[]
+}
+
+/**
+ * The variables of the document's first `rs:ResultSet`, in the order the document gives them.
+ *
+ * The answer to a query is often a blank node, which `valuesInDocumentOrder` cannot name, so this one
+ * finds the result set by its type. A document that cannot be expanded gives nothing, and the reader
+ * falls back to the store's order.
+ */
+export async function variablesInDocumentOrder(
+  document: unknown,
+  loader: DocumentLoader,
+  sourceUrl: string,
+): Promise<string[]> {
+  let expanded: unknown
+  try {
+    expanded = await jsonld.expand(document as jsonld.JsonLdDocument, {
+      documentLoader: loader as never,
+      base: sourceUrl,
+    })
+  } catch {
+    return []
+  }
+
+  const find = (node: unknown): string[] | null => {
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        const found = find(item)
+        if (found) return found
+      }
+      return null
+    }
+    if (node === null || typeof node !== 'object') return null
+    const record = node as Record<string, unknown>
+    const types = record['@type']
+    if (Array.isArray(types) && types.includes(RS.ResultSet)) {
+      const values = (record[RS.resultVariable] ?? []) as Record<string, unknown>[]
+      return values.map((value) => value['@value'] ?? value['@id']).filter((v) => v != null).map(String)
+    }
+    for (const nested of Object.values(record)) {
+      const found = find(nested)
+      if (found) return found
+    }
+    return null
+  }
+  return find(expanded) ?? []
 }
 
 /** The subject typed `rs:ResultSet` in the data graph, or `null` when there is none. */

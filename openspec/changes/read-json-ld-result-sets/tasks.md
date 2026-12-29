@@ -3,7 +3,7 @@
 ## 1. Reading JSON-LD
 
 - [x] 1.1 Move the result-set reader out of `renderResultSet` (`src/execute/dispatch.ts`) so `src/query/remote.ts` can use it, with no change in what `follow` and `get_resource` show; proof: `npm test` in `examples/hydra-client` (A query's answer is read as JSON-LD where the endpoint serves it)
-- [ ] 1.2 In `src/query/remote.ts`, send the `Accept` of design D1 and read by content type into a graph of its own; tests for JSON-LD, an ASK, SPARQL results JSON, neither, and the store left alone; proof: `npm test` in `examples/hydra-client` (A query's answer is read as JSON-LD where the endpoint serves it)
+- [x] 1.2 In `src/query/remote.ts`, send the `Accept` of design D1 and read by content type into a graph of its own; tests for JSON-LD, an ASK, SPARQL results JSON, neither, and the store left alone; proof: `npm test` in `examples/hydra-client` (A query's answer is read as JSON-LD where the endpoint serves it)
 
 ## 2. The next page
 
