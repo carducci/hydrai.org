@@ -57,7 +57,8 @@ cross-cutting stance (conventions that no single affordance carries). Orientatio
 per-resource "how do I use this" belongs in declared affordances and example queries. Length-capped by
 GreetingShape so it stays a greeting, not a manual. As server-controlled content it is untrusted by
 default; a W3C Data Integrity proof, when present and verified against a trust anchor, upgrades only
-its attribution, never its authority.""" .
+its attribution, never its authority. The API's own MCP server can deliver it as the protocol's
+instructions.""" .
 
 hydrai:GreetingShape
     a               sh:NodeShape ;

@@ -2,7 +2,7 @@
 
 ## 1. The definition
 
-- [ ] 1.1 Add the sentence of design D1 to `greeting`'s comment in `vocab/agent.ttl`, with its test in
+- [x] 1.1 Add the sentence of design D1 to `greeting`'s comment in `vocab/agent.ttl`, with its test in
   `vocab/vocab.test.mjs`; proof: `npm test` (The vocabulary says how a greeting maps to MCP instructions)
 
 ## 2. The pages

@@ -79,6 +79,13 @@ test('agent#: declares the 0.1 orientation terms and shapes', async () => {
   }
 })
 
+// openspec/changes/map-greeting-to-mcp-instructions: an MCP server's `instructions` is a channel for a greeting.
+test("agent#: greeting's comment says the API's own MCP server can deliver it as `instructions`", async () => {
+  const { model } = await load('agent')
+  assert.match(model.byLocal.greeting.comment.replace(/\s+/g, ' '),
+    /The API's own MCP server can deliver it as the protocol's `?instructions`?\./)
+})
+
 // The 0.2 terms, by the groups of the proposal (openspec/changes/hydrai-tool-vocabulary).
 const TERMS_0_2 = {
   tools: [
