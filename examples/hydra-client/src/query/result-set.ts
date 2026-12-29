@@ -1,0 +1,68 @@
+import type { SessionGraph, TermLike } from '../rdf/session-graph'
+import { GRAPHS, RDF, RS } from '../rdf/terms'
+
+/**
+ * A result set read out of a graph (query-results-and-echo, design D1; read-json-ld-result-sets, D1).
+ *
+ * One reader for both places an `rs:ResultSet` arrives: a resource `follow` or `get_resource` read into
+ * the session's store, and a query's answer an endpoint served as JSON-LD, read into a graph of its own.
+ * The rows come out the same either way, so the table the model sees does not depend on the door.
+ */
+
+export interface ResultSetReading {
+  readonly variables: readonly string[]
+  readonly rows: readonly Record<string, string>[]
+  /** An ASK's `rs:boolean`, as many as were given; empty for a `SELECT`. */
+  readonly answers: readonly boolean[]
+}
+
+/** The subject typed `rs:ResultSet` in the data graph, or `null` when there is none. */
+export function resultSetSubject(graph: Pick<SessionGraph, 'match'>): TermLike | null {
+  const [typed] = graph.match(null, RDF.type, RS.ResultSet, GRAPHS.data)
+  return typed ? typed.subject : null
+}
+
+/**
+ * The result set at `subject`, or `null` when it is not one.
+ *
+ * Columns come from `rs:resultVariable` in document order — which the store does not keep, so the
+ * caller passes the order the document gave in `columnOrder` — and rows from `rs:solution` by
+ * `rs:index`, input order where a solution has none. A cell is its binding's `rs:value`: an IRI as one,
+ * a literal by its lexical form, absent when the variable is unbound.
+ */
+export function readResultSet(
+  graph: Pick<SessionGraph, 'match'>,
+  subject: TermLike,
+  columnOrder: readonly string[] = [],
+): ResultSetReading | null {
+  if (graph.match(subject, RDF.type, RS.ResultSet, GRAPHS.data).length === 0) return null
+
+  const answers = graph
+    .match(subject, RS.boolean, null, GRAPHS.data)
+    .map((answer) => answer.object.value === 'true' || answer.object.value === '1')
+
+  // The recorded order, for the variables still held; any others after it, in the store's order.
+  const held = graph.match(subject, RS.resultVariable, null, GRAPHS.data).map((quad) => quad.object.value)
+  const ordered = columnOrder.filter((variable) => held.includes(variable))
+  const variables = [...new Set([...ordered, ...held])]
+
+  const solutions = graph.match(subject, RS.solution, null, GRAPHS.data).map((quad, position) => {
+    const [index] = graph.match(quad.object, RS.index, null, GRAPHS.data)
+    const row: Record<string, string> = {}
+    for (const binding of graph.match(quad.object, RS.binding, null, GRAPHS.data)) {
+      const [variable] = graph.match(binding.object, RS.variable, null, GRAPHS.data)
+      const [value] = graph.match(binding.object, RS.value, null, GRAPHS.data)
+      if (variable && value) row[variable.object.value] = value.object.value
+    }
+    const indexed = index ? Number(index.object.value) : Number.NaN
+    return { row, position, index: Number.isFinite(indexed) ? indexed : null }
+  })
+  solutions.sort((a, b) => {
+    if (a.index !== null && b.index !== null && a.index !== b.index) return a.index - b.index
+    if (a.index !== null && b.index === null) return -1
+    if (a.index === null && b.index !== null) return 1
+    return a.position - b.position
+  })
+
+  return { variables, rows: solutions.map((solution) => solution.row), answers }
+}

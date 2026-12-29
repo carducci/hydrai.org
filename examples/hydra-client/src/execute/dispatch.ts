@@ -13,6 +13,7 @@ import {
   type ToolSurface,
 } from '../project/tools'
 import type { QueryRunner } from '../query/engine'
+import { readResultSet } from '../query/result-set'
 import { renderRows } from '../query/results'
 import { renderAffordanceBlock, renderContract, type ValueSetIndex } from '../render/affordances'
 import type { CapabilityModel, ClassCapability, StatusOutcome } from '../vocab/capability'
@@ -327,48 +328,21 @@ export function createExecutor(options: ExecutorOptions): Executor {
    * resource.
    *
    * Rendered generically, its solutions are blank nodes in no fixed order, which loses `ORDER BY`.
-   * Columns come from `rs:resultVariable` in document order — which the store does not keep, so the
-   * read that fetched it records that order in `columnOrder` — and rows from `rs:solution` by `rs:index`,
-   * input order where a solution has none. A cell is its binding's `rs:value`: an IRI as one, a
-   * literal by its lexical form, empty when the variable is unbound.
+   * `readResultSet` reads it as rows, the same reader a query's JSON-LD answer goes through; the
+   * column order it needs is the one the read that fetched it recorded in `columnOrder`.
    */
   function renderResultSet(iri: string): string | null {
     if (graph.match(iri, RDF.type, RS.ResultSet, GRAPHS.data).length === 0) return null
+    const read = readResultSet(graph, iri, columnOrder.get(iri))
+    if (read === null) return null
 
-    const lines: string[] = []
-    const answers = graph.match(iri, RS.boolean, null, GRAPHS.data)
-    for (const answer of answers) {
-      lines.push(`Answer: ${answer.object.value === 'true' || answer.object.value === '1'}`)
-    }
-
-    // The recorded order, for the variables still held; any others after it, in the store's order.
-    const held = graph.match(iri, RS.resultVariable, null, GRAPHS.data).map((quad) => quad.object.value)
-    const ordered = (columnOrder.get(iri) ?? []).filter((variable) => held.includes(variable))
-    const variables = [...new Set([...ordered, ...held])]
-
-    const solutions = graph.match(iri, RS.solution, null, GRAPHS.data).map((quad, position) => {
-      const [index] = graph.match(quad.object, RS.index, null, GRAPHS.data)
-      const row: Record<string, string> = {}
-      for (const binding of graph.match(quad.object, RS.binding, null, GRAPHS.data)) {
-        const [variable] = graph.match(binding.object, RS.variable, null, GRAPHS.data)
-        const [value] = graph.match(binding.object, RS.value, null, GRAPHS.data)
-        if (variable && value) row[variable.object.value] = value.object.value
-      }
-      const indexed = index ? Number(index.object.value) : Number.NaN
-      return { row, position, index: Number.isFinite(indexed) ? indexed : null }
-    })
-    solutions.sort((a, b) => {
-      if (a.index !== null && b.index !== null && a.index !== b.index) return a.index - b.index
-      if (a.index !== null && b.index === null) return -1
-      if (a.index === null && b.index !== null) return 1
-      return a.position - b.position
-    })
-
-    if (variables.length > 0 || solutions.length > 0 || answers.length === 0) {
+    const lines = read.answers.map((answer) => `Answer: ${answer}`)
+    const { variables, rows } = read
+    if (variables.length > 0 || rows.length > 0 || read.answers.length === 0) {
       if (lines.length > 0) lines.push('')
       lines.push(
-        solutions.length > 0
-          ? renderRows({ variables, rows: solutions.map((solution) => solution.row), truncated: false })
+        rows.length > 0
+          ? renderRows({ variables, rows, truncated: false })
           : `0 rows.${variables.length > 0 ? ` Columns: ${variables.join(' | ')}.` : ''} ` +
               `The result set holds no solutions.`,
       )
