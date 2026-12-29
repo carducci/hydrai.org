@@ -22,6 +22,8 @@ import { describe, expect, it } from 'vitest'
  * `src/rdf/ingest.ts`), a read that holds no RDF names its content type, and the write check compares
  * `hydrai:queryText` by parsed query (`src/execute/payload.ts`).
  *
+ * toolbox-tier added T4 to the ladder in `src/vocab/tiers.ts`, and the term it reads.
+ *
  * This file is an adaptation (`sync-upstream.mjs` never touches it).
  */
 const PINNED: Record<string, string[]> = {
@@ -68,6 +70,12 @@ const PINNED: Record<string, string[]> = {
   'src/rdf/terms.ts': [
     "rs: 'http://www.w3.org/2001/sw/DataAccess/tests/result-set#',",
     'export const RS = {',
+    'toolbox: `${NS.hydrai}toolbox`,',
+  ],
+  'src/vocab/tiers.ts': [
+    'const toolbox = readToolbox(graph, discovered.entrypoint)',
+    "if (tier === 'T3' && evidence.toolboxTakesPost) {",
+    "T4: 'Toolbox — agents add the tools they reuse',",
   ],
   'src/rdf/ingest.ts': ['export async function valuesInDocumentOrder(', 'export function isJsonType(contentType: string | null): boolean {'],
   'src/execute/payload.ts': [

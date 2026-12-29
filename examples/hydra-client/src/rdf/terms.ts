@@ -129,6 +129,9 @@ export const HYDRAI = {
   intent: `${NS.hydrai}intent`,
   queryText: `${NS.hydrai}queryText`,
   overEndpoint: `${NS.hydrai}overEndpoint`,
+  /** From the entry point to the API's root toolbox. */
+  toolbox: `${NS.hydrai}toolbox`,
+  Toolbox: `${NS.hydrai}Toolbox`,
 } as const
 
 /**
