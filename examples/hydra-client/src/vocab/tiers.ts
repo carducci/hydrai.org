@@ -1,7 +1,7 @@
 import type { HttpClient } from '../http/client'
 import { FINDING_KINDS, type Findings } from '../rdf/findings'
-import type { SessionGraph } from '../rdf/session-graph'
-import { GRAPHS } from '../rdf/terms'
+import type { SessionGraph, TermLike } from '../rdf/session-graph'
+import { GRAPHS, HYDRA, HYDRAI, RDF, RDFS, type GraphName } from '../rdf/terms'
 import type { DiscoveredApi } from './discover'
 
 /**
@@ -17,11 +17,13 @@ import type { DiscoveredApi } from './discover'
  *   T2  + SHACL shapes      datatypes · formats · sh:in as a hard enum · the residue gate
  *   T3  + ontology          subclass closure, and remote SPARQL replacing local execution
  *       + reachable endpoint
+ *   T4  + a toolbox         agents publish the queries they repeat, reshaping what the API offers them
+ *       that takes a POST
  *
  * T0 is the floor and must work.
  */
 
-export type Tier = 'T0' | 'T1' | 'T2' | 'T3'
+export type Tier = 'T0' | 'T1' | 'T2' | 'T3' | 'T4'
 
 export interface TierEvidence {
   readonly vocabulary: boolean
@@ -32,12 +34,16 @@ export interface TierEvidence {
   readonly sparqlAdvertised: boolean
   /** Probed. This is the one that counts. */
   readonly sparqlReachable: boolean
+  /** Named from the entry point with `hydrai:toolbox`. */
+  readonly toolbox: boolean
+  /** Documented to take a POST. Not probed: the only probe would be a write. */
+  readonly toolboxTakesPost: boolean
 }
 
 export interface TierAssessment {
   readonly tier: Tier
   readonly evidence: TierEvidence
-  /** What publishing or fixing the next thing would unlock. `null` at T3. */
+  /** What publishing or fixing the next thing would unlock. `null` at T4. */
   readonly nextUnlocks: string | null
   /** Anything true but awkward — advertised-and-dead, present-but-undiscoverable. */
   readonly caveats: readonly string[]
@@ -114,11 +120,41 @@ export async function probeOntology(
   }
 }
 
+/**
+ * The toolbox the entry point names, and whether the API documents a POST on it (toolbox-tier, D2).
+ *
+ * An operation may be documented on the link, on a class of the toolbox (the link's range, or a type
+ * the entry point gives it), or on the toolbox node itself; each is read. The context graph holds the
+ * entry point's document, so a term definition in the vocabulary is never mistaken for a toolbox.
+ */
+function readToolbox(graph: SessionGraph): { named: boolean; takesPost: boolean } {
+  const [link] = graph.match(null, HYDRAI.toolbox, null, GRAPHS.context)
+  if (!link) return { named: false, takesPost: false }
+
+  const takesPost = (subject: TermLike, predicate: string, from: GraphName): boolean =>
+    graph
+      .match(subject, predicate, null, from)
+      .some((operation) => graph.match(operation.object, HYDRA.method, null, from).some((q) => q.object.value === 'POST'))
+
+  const classes = [
+    ...graph.match(HYDRAI.toolbox, RDFS.range, null, GRAPHS.vocab),
+    ...graph.match(link.object, RDF.type, null, GRAPHS.context),
+  ].map((q) => q.object)
+
+  return {
+    named: true,
+    takesPost:
+      takesPost(link.object, HYDRA.operation, GRAPHS.context) ||
+      [HYDRAI.toolbox, ...classes].some((s) => takesPost(s, HYDRA.supportedOperation, GRAPHS.vocab)),
+  }
+}
+
 export function assessTier(
   graph: SessionGraph,
   discovered: Pick<DiscoveredApi, 'sparqlEndpoint' | 'sparqlReachable'>,
   extras: { ontology: boolean; contextResolved: boolean; ontologyAdvertised?: boolean; localQueries?: boolean },
 ): TierAssessment {
+  const toolbox = readToolbox(graph)
   const evidence: TierEvidence = {
     vocabulary: graph.match(null, null, null, GRAPHS.vocab).length > 0,
     context: extras.contextResolved,
@@ -126,6 +162,8 @@ export function assessTier(
     ontology: extras.ontology,
     sparqlAdvertised: discovered.sparqlEndpoint !== null,
     sparqlReachable: discovered.sparqlReachable === true,
+    toolbox: toolbox.named,
+    toolboxTakesPost: toolbox.takesPost,
   }
 
   const caveats: string[] = []
@@ -184,6 +222,14 @@ export function assessTier(
   }
   if (tier === 'T2' && evidence.ontology && evidence.sparqlReachable) {
     tier = 'T3'
+    nextUnlocks = evidence.toolbox
+      ? 'The API names a toolbox but documents no POST on it. Taking one would let an agent publish the ' +
+        'queries it repeats as tools, and call them instead of writing them again (T4).'
+      : 'A toolbox that takes a POST, named from the entry point, would let an agent publish the ' +
+        'queries it repeats as tools, and call them instead of writing them again (T4).'
+  }
+  if (tier === 'T3' && evidence.toolboxTakesPost) {
+    tier = 'T4'
     nextUnlocks = null
   }
 
@@ -196,7 +242,7 @@ export function describeLadder(assessment: TierAssessment): ReadonlyArray<{
   label: string
   reached: boolean
 }> {
-  const order: Tier[] = ['T0', 'T1', 'T2', 'T3']
+  const order: Tier[] = ['T0', 'T1', 'T2', 'T3', 'T4']
   const reachedIndex = order.indexOf(assessment.tier)
 
   const labels: Record<Tier, string> = {
@@ -204,6 +250,7 @@ export function describeLadder(assessment: TierAssessment): ReadonlyArray<{
     T1: 'JSON-LD context — keys resolved to IRIs',
     T2: 'SHACL shapes — enforced constraints',
     T3: 'Ontology + SPARQL — reasoning and server-side analytics',
+    T4: 'Toolbox — agents add the tools they reuse',
   }
 
   return order.map((tier, index) => ({

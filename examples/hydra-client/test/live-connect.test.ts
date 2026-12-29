@@ -151,12 +151,12 @@ describe.skipIf(!live)('connecting to a live API', () => {
         contextResolved: discovered.contextsUnreachable.length === 0 && discovered.contextUsable,
       })
 
-      expect(['T0', 'T1', 'T2', 'T3']).toContain(assessment.tier)
+      expect(['T0', 'T1', 'T2', 'T3', 'T4']).toContain(assessment.tier)
       expect(assessment.evidence.vocabulary).toBe(true)
 
       // Whatever tier this is, the client must be able to say what the next rung would buy — unless it
       // is already at the top.
-      if (assessment.tier !== 'T3') expect(assessment.nextUnlocks).toBeTruthy()
+      if (assessment.tier !== 'T4') expect(assessment.nextUnlocks).toBeTruthy()
       else expect(assessment.nextUnlocks).toBeNull()
     })
   })
