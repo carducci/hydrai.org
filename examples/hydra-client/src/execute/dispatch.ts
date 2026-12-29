@@ -13,8 +13,8 @@ import {
   type ToolSurface,
 } from '../project/tools'
 import type { QueryRunner } from '../query/engine'
-import { readResultSet } from '../query/result-set'
-import { renderRows } from '../query/results'
+import { readResultSet, rebaseNext } from '../query/result-set'
+import { renderNext, renderRows } from '../query/results'
 import { renderAffordanceBlock, renderContract, type ValueSetIndex } from '../render/affordances'
 import type { CapabilityModel, ClassCapability, StatusOutcome } from '../vocab/capability'
 import { assessPageSerialisation } from '../vocab/member-serialisation'
@@ -338,15 +338,20 @@ export function createExecutor(options: ExecutorOptions): Executor {
 
     const lines = read.answers.map((answer) => `Answer: ${answer}`)
     const { variables, rows } = read
+    // Its next page, as the server described it (read-json-ld-result-sets, design D2).
+    const next = rebaseNext(read.next, collectionDeps)
+    const endpoint = options.query?.endpoint ?? null
     if (variables.length > 0 || rows.length > 0 || read.answers.length === 0) {
       if (lines.length > 0) lines.push('')
       lines.push(
         rows.length > 0
-          ? renderRows({ variables, rows, truncated: false })
+          ? renderRows({ variables, rows, truncated: false, next }, { endpoint })
           : `0 rows.${variables.length > 0 ? ` Columns: ${variables.join(' | ')}.` : ''} ` +
               `The result set holds no solutions.`,
       )
     }
+    const more = rows.length > 0 ? null : renderNext(next, endpoint)
+    if (more !== null) lines.push('', more)
     return lines.join('\n')
   }
 
@@ -357,8 +362,11 @@ export function createExecutor(options: ExecutorOptions): Executor {
    */
   const columnOrder = new Map<string, readonly string[]>()
 
-  /** What `renderResultSet` shows as the table, so it is not repeated as data lines. */
-  const RESULT_SET_TABLE = new Set<string>([RS.resultVariable, RS.solution, RS.boolean])
+  /**
+   * What `renderResultSet` shows as the table, so it is not repeated as data lines. Its next page among
+   * them: a plain `next:` line would not say it is the rest of the rows.
+   */
+  const RESULT_SET_TABLE = new Set<string>([RS.resultVariable, RS.solution, RS.boolean, HYDRA.next])
 
   /**
    * One resource, under the same names the model was offered inputs under.

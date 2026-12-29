@@ -96,6 +96,11 @@ export interface QueryEngineDeps {
 
 export interface QueryRunner {
   run(query: string): Promise<QueryOutcome>
+  /**
+   * The endpoint a query is sent to, or `null` when none answered. A next page offered as a query is
+   * offered only over this one (read-json-ld-result-sets, design D2).
+   */
+  readonly endpoint?: string | null
 }
 
 /** A refusal: nothing ran, nothing was requested, and the reason is the whole content. */
@@ -382,6 +387,7 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
   }
 
   return {
+    endpoint: deps.sparqlEndpoint,
     async run(query: string): Promise<QueryOutcome> {
       if (!localQueries && deps.sparqlEndpoint === null) {
         // Before parsing, scoping or anything else: with nowhere to run it, the query's own faults
