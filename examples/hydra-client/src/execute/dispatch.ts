@@ -14,7 +14,7 @@ import {
 } from '../project/tools'
 import type { QueryRunner } from '../query/engine'
 import { readResultSet, rebaseNext } from '../query/result-set'
-import { renderNext, renderRows } from '../query/results'
+import { renderNext, renderRows, storesQueries } from '../query/results'
 import { renderAffordanceBlock, renderContract, type ValueSetIndex } from '../render/affordances'
 import type { CapabilityModel, ClassCapability, StatusOutcome } from '../vocab/capability'
 import { assessPageSerialisation } from '../vocab/member-serialisation'
@@ -345,7 +345,7 @@ export function createExecutor(options: ExecutorOptions): Executor {
       if (lines.length > 0) lines.push('')
       lines.push(
         rows.length > 0
-          ? renderRows({ variables, rows, truncated: false, next }, { endpoint })
+          ? renderRows({ variables, rows, truncated: false, next }, { endpoint, storesQueries: storesQueries(model) })
           : `0 rows.${variables.length > 0 ? ` Columns: ${variables.join(' | ')}.` : ''} ` +
               `The result set holds no solutions.`,
       )

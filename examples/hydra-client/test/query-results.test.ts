@@ -176,10 +176,10 @@ describe('a result set renders as a table', () => {
     }
     const executor = await executorServing({ [RESULT]: jsonLd(many) })
     const { content } = await executor.execute('get_resource', { iri: RESULT })
-    expect(content).toContain('60 rows.')
+    expect(content).toContain('Rows 1–50 of 60.')
     expect(content).toContain(`${EVENT}50 | `)
     expect(content).not.toContain(`${EVENT}51 | `)
-    expect(content).toContain('…and 10 more rows, not listed.')
+    expect(content).toContain('Rows 51–60 are not listed.')
   })
 
   it("shows an ASK's rs:boolean through follow", async () => {

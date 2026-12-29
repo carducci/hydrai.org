@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { API, harness, PREFIXES } from './query-support'
+import libraryVocab from './fixtures/library-vocab.json'
 import {
   NEXT_QUERY,
   pageWithEmptyNext,
   pageWithForeignNext,
   pageWithIriNext,
   pageWithQueryNext,
+  sixtyRows,
 } from './fixtures/result-pages'
 
 /**
@@ -20,10 +22,26 @@ import {
 const ENDPOINT = `${API}/sparql`
 const QUERY = `${PREFIXES}\nSELECT ?item WHERE { ?item a lend:Stack }`
 
-async function answer(document: unknown) {
+/** The lending API, with a toolbox whose POST takes a `hydrai:NamedQuery`: an API that stores queries. */
+const STORING_VOCAB = {
+  ...libraryVocab,
+  supportedClass: [
+    ...libraryVocab.supportedClass,
+    {
+      '@id': 'lend:Toolbox',
+      '@type': 'Class',
+      supportedOperation: [
+        { '@type': 'Operation', method: 'POST', expects: 'https://hydrai.org/ns/agent#NamedQuery' },
+      ],
+    },
+  ],
+}
+
+async function answer(document: unknown, vocab?: unknown) {
   const { runner, requests, findings } = await harness({
     sparqlEndpoint: ENDPOINT,
     routes: { [`POST ${ENDPOINT}`]: () => ({ document }) },
+    ...(vocab === undefined ? {} : { vocab }),
   })
   const outcome = await runner.run(QUERY)
   return { outcome, requests, findings }
@@ -100,5 +118,53 @@ describe('a next page given another way', () => {
     delete document['hydra:next']
     const { outcome } = await answer(document)
     expect(outcome.content).not.toContain('More rows follow')
+  })
+})
+
+describe('rows the client does not list are never said to be held', () => {
+  it('says rows 1 to 50 of 60 are listed, and names the ways on', async () => {
+    const { outcome } = await answer(sixtyRows(API))
+
+    expect(outcome.content).toContain('Rows 1–50 of 60.')
+    expect(outcome.content).toContain(`${API}/items/50`)
+    expect(outcome.content).not.toContain(`${API}/items/51`)
+    expect(outcome.content).toContain(
+      'Rows 51–60 are not listed. For a figure over all of them, ask for an aggregate. For the rows ' +
+        'themselves, send the query again with an ORDER BY, a LIMIT of at most 50 and an OFFSET.',
+    )
+    expect(outcome.content).not.toContain('More rows follow')
+  })
+
+  it('adds that publishing the query gives its pages, where the API stores queries', async () => {
+    const storing = await answer(sixtyRows(API), STORING_VOCAB)
+    expect(storing.outcome.content).toContain(
+      'This API also stores queries: publish this one, and its result comes in pages to follow.',
+    )
+    const plain = await answer(sixtyRows(API))
+    expect(plain.outcome.content).not.toContain('stores queries')
+  })
+
+  it('puts the cut before the next page, which would skip the rows not listed', async () => {
+    const { outcome } = await answer(pageWithQueryNext(API, ENDPOINT, 60))
+    const cut = outcome.content.indexOf('Rows 51–60 are not listed.')
+    expect(cut).toBeGreaterThan(-1)
+    expect(outcome.content.indexOf('More rows follow.')).toBeGreaterThan(cut)
+  })
+
+  it('never says that rows are held here', async () => {
+    const documents = [
+      sixtyRows(API),
+      pageWithQueryNext(API, ENDPOINT, 60),
+      pageWithIriNext(`${API}/NamedQuery/abc/Result`, API),
+      pageWithForeignNext(API),
+      pageWithEmptyNext(API),
+    ]
+    for (const document of documents) {
+      for (const vocab of [undefined, STORING_VOCAB]) {
+        const { outcome } = await answer(document, vocab)
+        expect(outcome.ok).toBe(true)
+        expect(outcome.content).not.toMatch(/held here/i)
+      }
+    }
   })
 })

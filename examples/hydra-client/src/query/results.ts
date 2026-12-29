@@ -1,4 +1,6 @@
 import { ENVELOPE } from '../project/tools'
+import { HYDRAI } from '../rdf/terms'
+import type { CapabilityModel } from '../vocab/capability'
 
 import { QUERY_TOOL_NAME } from './tool'
 
@@ -42,6 +44,16 @@ export interface RowsContext {
   readonly disclose?: number
   /** The endpoint `sparql` sends to in this session; a next query over any other is not offered. */
   readonly endpoint?: string | null
+  /** Whether the API declares an operation that takes a `hydrai:NamedQuery`; see {@link storesQueries}. */
+  readonly storesQueries?: boolean
+}
+
+/**
+ * Whether the API declares an operation that takes a `hydrai:NamedQuery` (design D3). Read over the
+ * capability model, so an API that declares none never hears of publishing a query.
+ */
+export function storesQueries(model: CapabilityModel): boolean {
+  return model.classes.some((cls) => cls.operations.some((operation) => operation.expects === HYDRAI.NamedQuery))
 }
 
 /** Rows shown to the model before the rest are counted rather than listed. */
@@ -100,9 +112,11 @@ export function renderRows(result: QueryRows, context: RowsContext = {}): string
   }
 
   const shown = result.rows.slice(0, disclose)
+  const total = result.rows.length
+  const cut = total > shown.length
   const header = result.variables.join(' | ')
   const lines = [
-    `${result.rows.length} row${result.rows.length === 1 ? '' : 's'}.`,
+    cut ? `Rows 1–${shown.length} of ${total}.` : `${total} row${total === 1 ? '' : 's'}.`,
     '',
     header,
     result.variables.map((name) => '-'.repeat(Math.max(3, name.length))).join('-|-'),
@@ -112,12 +126,20 @@ export function renderRows(result: QueryRows, context: RowsContext = {}): string
     lines.push(result.variables.map((name) => cell(row[name])).join(' | '))
   }
 
-  if (result.rows.length > shown.length) {
+  /*
+   * The client's own cut, said truthfully (design D3): the rows not listed are not held anywhere the
+   * model can reach, so the ways on are advice about the query, not an affordance. It comes before a
+   * next page, which would skip the rows not listed.
+   */
+  if (cut) {
     lines.push(
       '',
-      `…and ${result.rows.length - shown.length} more rows, not listed. If you need a figure over ` +
-        `all of them, ask for it as an aggregate — the data is held here, and an aggregate returns ` +
-        `the answer rather than the records.`,
+      `Rows ${shown.length + 1}–${total} are not listed. For a figure over all of them, ask for an ` +
+        `aggregate. For the rows themselves, send the query again with an ORDER BY, a LIMIT of at most ` +
+        `${disclose} and an OFFSET.` +
+        (context.storesQueries
+          ? ' This API also stores queries: publish this one, and its result comes in pages to follow.'
+          : ''),
     )
   }
   if (next !== null) lines.push('', next)
