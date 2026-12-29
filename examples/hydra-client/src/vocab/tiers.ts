@@ -121,40 +121,44 @@ export async function probeOntology(
 }
 
 /**
- * The toolbox the entry point names, and whether the API documents a POST on it (toolbox-tier, D2).
+ * The toolboxes the entry point names, and whether the API documents a POST on one (toolbox-tier, D2).
  *
- * An operation may be documented on the link, on a class of the toolbox (the link's range, or a type
- * the entry point gives it), or on the toolbox node itself; each is read. The context graph holds the
- * entry point's document, so a term definition in the vocabulary is never mistaken for a toolbox.
+ * An operation may be documented on the link, on a class of the toolbox, or on the toolbox node itself;
+ * each is read. `hydrai:Toolbox` is always one of the classes: it is the link's range in hydrAI's own
+ * vocabulary, which this client does not load. Keyed on the entry point, as `readOrientation` is, so a
+ * toolbox that some other resource names does not count.
  */
-function readToolbox(graph: SessionGraph): { named: boolean; takesPost: boolean } {
-  const [link] = graph.match(null, HYDRAI.toolbox, null, GRAPHS.context)
-  if (!link) return { named: false, takesPost: false }
+function readToolbox(graph: SessionGraph, entrypoint: string): { named: boolean; takesPost: boolean } {
+  const toolboxes = graph.match(entrypoint, HYDRAI.toolbox, null, GRAPHS.context).map((q) => q.object)
+  if (toolboxes.length === 0) return { named: false, takesPost: false }
 
   const takesPost = (subject: TermLike, predicate: string, from: GraphName): boolean =>
     graph
       .match(subject, predicate, null, from)
       .some((operation) => graph.match(operation.object, HYDRA.method, null, from).some((q) => q.object.value === 'POST'))
 
-  const classes = [
-    ...graph.match(HYDRAI.toolbox, RDFS.range, null, GRAPHS.vocab),
-    ...graph.match(link.object, RDF.type, null, GRAPHS.context),
-  ].map((q) => q.object)
+  const documented: TermLike[] = [
+    HYDRAI.toolbox,
+    HYDRAI.Toolbox,
+    ...graph.match(HYDRAI.toolbox, RDFS.range, null, GRAPHS.vocab).map((q) => q.object),
+    ...toolboxes.flatMap((toolbox) => graph.match(toolbox, RDF.type, null, GRAPHS.context).map((q) => q.object)),
+  ]
 
   return {
     named: true,
     takesPost:
-      takesPost(link.object, HYDRA.operation, GRAPHS.context) ||
-      [HYDRAI.toolbox, ...classes].some((s) => takesPost(s, HYDRA.supportedOperation, GRAPHS.vocab)),
+      toolboxes.some((toolbox) =>
+        [HYDRA.operation, HYDRA.supportedOperation].some((p) => takesPost(toolbox, p, GRAPHS.context)),
+      ) || documented.some((subject) => takesPost(subject, HYDRA.supportedOperation, GRAPHS.vocab)),
   }
 }
 
 export function assessTier(
   graph: SessionGraph,
-  discovered: Pick<DiscoveredApi, 'sparqlEndpoint' | 'sparqlReachable'>,
+  discovered: Pick<DiscoveredApi, 'entrypoint' | 'sparqlEndpoint' | 'sparqlReachable'>,
   extras: { ontology: boolean; contextResolved: boolean; ontologyAdvertised?: boolean; localQueries?: boolean },
 ): TierAssessment {
-  const toolbox = readToolbox(graph)
+  const toolbox = readToolbox(graph, discovered.entrypoint)
   const evidence: TierEvidence = {
     vocabulary: graph.match(null, null, null, GRAPHS.vocab).length > 0,
     context: extras.contextResolved,

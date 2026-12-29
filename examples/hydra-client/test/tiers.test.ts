@@ -39,7 +39,8 @@ async function graphWith(parts: { vocab?: boolean; shapes?: boolean }): Promise<
   return graph
 }
 
-const NO_SPARQL = { sparqlEndpoint: null, sparqlReachable: null }
+const ENTRY = 'https://lending.example/api/'
+const NO_SPARQL = { entrypoint: ENTRY, sparqlEndpoint: null, sparqlReachable: null }
 
 /**
  * The tier matrix (task 3.8, design D6).
@@ -79,7 +80,7 @@ describe('tier detection', () => {
     const graph = await graphWith({ vocab: true, shapes: true })
     const assessment = assessTier(
       graph,
-      { sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: true },
+      { entrypoint: ENTRY, sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: true },
       { ontology: true, contextResolved: true },
     )
 
@@ -88,13 +89,13 @@ describe('tier detection', () => {
   })
 
   describe('T4: a toolbox agents can add to (toolbox-tier)', () => {
-    const SPARQL = { sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: true }
+    const SPARQL = { entrypoint: ENTRY, sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: true }
     const FULL = { ontology: true, contextResolved: true }
     const TOOLBOX = 'https://lending.example/api/toolbox'
     const POST = { 'hydra:method': 'POST' }
 
     /** An API whose entry point names a toolbox, documented by whatever `vocab` and `node` add. */
-    async function withToolbox(documented: { vocab?: object; node?: object }): Promise<SessionGraph> {
+    async function withToolbox(documented: { vocab?: object; node?: object; entry?: object }): Promise<SessionGraph> {
       const graph = await graphWith({ vocab: true, shapes: true })
       const context = {
         hydra: 'http://www.w3.org/ns/hydra/core#',
@@ -107,7 +108,7 @@ describe('tier detection', () => {
           name,
         )
       await ingest(
-        { '@id': 'https://lending.example/api/', 'hydrai:toolbox': { '@id': TOOLBOX, ...documented.node } },
+        { '@id': ENTRY, ...(documented.entry ?? { 'hydrai:toolbox': { '@id': TOOLBOX, ...documented.node } }) },
         GRAPHS.context,
       )
       if (documented.vocab) await ingest(documented.vocab, GRAPHS.vocab)
@@ -133,6 +134,15 @@ describe('tier detection', () => {
         },
       ],
       ['the toolbox itself', { node: { 'hydra:operation': POST } }],
+      ['the toolbox itself, as a supported operation', { node: { 'hydra:supportedOperation': POST } }],
+      [
+        'hydrai:Toolbox, for a toolbox the entry point leaves untyped',
+        { vocab: { '@id': 'hydrai:Toolbox', 'hydra:supportedOperation': POST } },
+      ],
+      [
+        'the second of two toolboxes',
+        { entry: { 'hydrai:toolbox': [{ '@id': `${TOOLBOX}/a` }, { '@id': `${TOOLBOX}/b`, 'hydra:operation': POST }] } },
+      ],
     ])('reports T4 when a POST is documented on %s', async (_where, documented) => {
       const assessment = assessTier(await withToolbox(documented), SPARQL, FULL)
 
@@ -148,6 +158,14 @@ describe('tier detection', () => {
       expect(assessment.tier).toBe('T3')
       expect(assessment.evidence.toolbox).toBe(true)
       expect(assessment.nextUnlocks).toMatch(/documents no POST.*\(T4\)/)
+    })
+
+    it('ignores a toolbox that something other than the entry point names', async () => {
+      const books = { '@id': `${ENTRY}books`, 'hydrai:toolbox': { '@id': TOOLBOX, 'hydra:operation': POST } }
+      const assessment = assessTier(await withToolbox({ entry: { 'hydra:collection': books } }), SPARQL, FULL)
+
+      expect(assessment.tier).toBe('T3')
+      expect(assessment.evidence.toolbox).toBe(false)
     })
 
     it('does not skip T3: a toolbox without an endpoint is still T2', async () => {
@@ -169,7 +187,7 @@ describe('tier detection', () => {
       const graph = await graphWith({ vocab: true, shapes: true })
       const assessment = assessTier(
         graph,
-        { sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: false },
+        { entrypoint: ENTRY, sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: false },
         { ontology: true, contextResolved: true },
       )
 
@@ -185,7 +203,7 @@ describe('tier detection', () => {
       const graph = await graphWith({ vocab: true, shapes: true })
       const assessment = assessTier(
         graph,
-        { sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: false },
+        { entrypoint: ENTRY, sparqlEndpoint: 'https://lending.example/sparql', sparqlReachable: false },
         { ontology: true, contextResolved: true, localQueries: false },
       )
 

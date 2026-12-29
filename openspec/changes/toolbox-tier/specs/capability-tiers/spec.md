@@ -18,6 +18,21 @@ toolbox, or on the toolbox itself. It MUST NOT send a request to find out.
 - **WHEN** an API on T3 names a toolbox and documents a `POST` on it
 - **THEN** the client reports T4 and names no further rung
 
+#### Scenario: Several toolboxes
+
+- **WHEN** an API on T3 names two toolboxes and documents a `POST` on one
+- **THEN** the client reports T4
+
+#### Scenario: An untyped toolbox
+
+- **WHEN** an API on T3 names a toolbox without a type and documents a `POST` on `hydrai:Toolbox`
+- **THEN** the client reports T4
+
+#### Scenario: A toolbox the entry point does not name
+
+- **WHEN** an API on T3 has a collection that names a toolbox, and its entry point names none
+- **THEN** the client reports T3
+
 #### Scenario: A read-only toolbox
 
 - **WHEN** an API on T3 names a toolbox and documents no `POST` on it

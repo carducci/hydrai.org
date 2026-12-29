@@ -73,7 +73,7 @@ const PINNED: Record<string, string[]> = {
     'toolbox: `${NS.hydrai}toolbox`,',
   ],
   'src/vocab/tiers.ts': [
-    'const toolbox = readToolbox(graph)',
+    'const toolbox = readToolbox(graph, discovered.entrypoint)',
     "if (tier === 'T3' && evidence.toolboxTakesPost) {",
     "T4: 'Toolbox — agents add the tools they reuse',",
   ],

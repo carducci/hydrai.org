@@ -23,8 +23,12 @@ endpoint that answers.
 ### D2. Where a POST is looked for
 
 Hydra lets an API document an operation in three places, and the client reads each: on the
-`hydrai:toolbox` link itself, on the link's `rdfs:range` or a class the entry point gives the
-toolbox, and on the toolbox node in the entry point (`hydra:operation`). Mago uses the first two.
+`hydrai:toolbox` link itself, on a class of the toolbox, and on the toolbox node in the entry point
+(`hydra:operation` or `hydra:supportedOperation`). The classes are the link's `rdfs:range`, any type
+the entry point gives the toolbox, and always `hydrai:Toolbox`: hydrAI declares it the link's range,
+in a vocabulary the client does not load. Mago uses the link and its range. An entry point may name
+several toolboxes, and one that takes a `POST` is enough. A toolbox named by any other resource does
+not count.
 Any `POST` counts. What it makes (a tool, or a toolbox to hold tools) is the API's to say, in
 `expects`.
 
