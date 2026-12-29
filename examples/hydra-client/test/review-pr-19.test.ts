@@ -34,6 +34,45 @@ function endpointLabelling(type: string | null) {
   }
 }
 
+/**
+ * Review of carducci/hydrai.org#19, round 2.
+ *
+ * The change asks for `application/ld+json` first, so an endpoint that honours that `Accept` now sends
+ * JSON-LD. A server that writes it with a generic JSON writer labels it `application/json` (Express's
+ * `res.json()` always does). Any type but `application/ld+json` is read as SPARQL results JSON, and a
+ * body with no `head`, `results` or `boolean` reads as zero rows, so the sparql tool reports a confident
+ * "matched nothing" for an answer that held rows. Before the change the client asked for the standard
+ * format only, and the same endpoint answered with it.
+ */
+describe('review #19: an answer that held rows is never shown as an empty result', () => {
+  const RESULT_SET = JSON.stringify({
+    '@context': { rs: 'http://www.w3.org/2001/sw/DataAccess/tests/result-set#' },
+    '@type': 'rs:ResultSet',
+    'rs:resultVariable': ['s'],
+    'rs:solution': [
+      { 'rs:index': 1, 'rs:binding': [{ 'rs:variable': 's', 'rs:value': { '@id': 'https://lending.example/api/stacks/1' } }] },
+    ],
+  })
+
+  it('does not read a JSON-LD answer labelled application/json as zero rows', async () => {
+    // An endpoint that serves JSON-LD to a client asking for it, with a generic JSON writer's type.
+    const fetchImpl = (async (_input: string | URL | Request, init?: RequestInit) => {
+      const accept = String((init?.headers as Record<string, string> | undefined)?.['Accept'] ?? '')
+      return accept.includes('application/ld+json')
+        ? new Response(RESULT_SET, { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+        : new Response(RESULTS, { status: 200, headers: { 'Content-Type': 'application/sparql-results+json' } })
+    }) as unknown as typeof fetch
+    const http = createHttpClient({ fetchImpl })
+    const loader = createContextStore({ allowNetwork: false }).load
+
+    const result = await runRemotely('SELECT ?s WHERE { ?s ?p ?o }', ENDPOINT, http, loader)
+    // Read as its rows, or refused as unreadable: either is honest. Zero rows is not.
+    if (!isRemoteFailure(result)) {
+      expect(result.rows).toEqual([{ s: 'https://lending.example/api/stacks/1' }])
+    }
+  })
+})
+
 describe('review #19: a standard answer is still read whatever JSON type labels it', () => {
   it('reads SPARQL results JSON served as application/json, as it did before the change', async () => {
     const { http, loader } = endpointLabelling('application/json')
