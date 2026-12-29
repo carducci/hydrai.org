@@ -1,6 +1,6 @@
 import type { ProjectedTool, ToolSurface } from '../project/tools'
 import type { CapabilityModel } from '../vocab/capability'
-import { describeLadder, type TierAssessment } from '../vocab/tiers'
+import { describeLadder, tierName, type TierAssessment } from '../vocab/tiers'
 
 /**
  * The sidebar (tasks 3.6 and 7.7).
@@ -85,7 +85,7 @@ export function mountCapabilityPanel(els: CapabilityPanelElements): CapabilityPa
 
       // ── The ladder. Every rung, with the reached ones marked, so the sidebar doubles as a roadmap.
       for (const rung of describeLadder(view.assessment)) {
-        els.tierList.appendChild(item(rung.tier, rung.label, rung.reached ? 'live' : null))
+        els.tierList.appendChild(item(tierName(rung.tier), rung.label, rung.reached ? 'live' : null))
       }
 
       const notes: string[] = []

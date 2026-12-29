@@ -4,7 +4,7 @@ import { createHttpClient } from '../src/http/client'
 import { createContextStore } from '../src/rdf/document-loader'
 import { createFindings, FINDING_KINDS, type Findings } from '../src/rdf/findings'
 import { createSessionGraph, type SessionGraph } from '../src/rdf/session-graph'
-import { GRAPHS } from '../src/rdf/terms'
+import { GRAPHS, HYDRAI } from '../src/rdf/terms'
 import { createQueryRunner } from '../src/query/engine'
 import { createTrace, type Trace } from '../src/trace'
 import {
@@ -14,7 +14,7 @@ import {
   type CapabilityModel,
 } from '../src/vocab/capability'
 import { discoverApi, type DiscoveredApi } from '../src/vocab/discover'
-import { assessTier, probeOntology } from '../src/vocab/tiers'
+import { assessTier, probeOntology, TIERS } from '../src/vocab/tiers'
 
 /**
  * Discovery against a running deployment.
@@ -151,12 +151,12 @@ describe.skipIf(!live)('connecting to a live API', () => {
         contextResolved: discovered.contextsUnreachable.length === 0 && discovered.contextUsable,
       })
 
-      expect(['T0', 'T1', 'T2', 'T3', 'T4']).toContain(assessment.tier)
+      expect(TIERS).toContain(assessment.tier)
       expect(assessment.evidence.vocabulary).toBe(true)
 
       // Whatever tier this is, the client must be able to say what the next rung would buy — unless it
       // is already at the top.
-      if (assessment.tier !== 'T4') expect(assessment.nextUnlocks).toBeTruthy()
+      if (assessment.tier !== HYDRAI.T4) expect(assessment.nextUnlocks).toBeTruthy()
       else expect(assessment.nextUnlocks).toBeNull()
     })
   })

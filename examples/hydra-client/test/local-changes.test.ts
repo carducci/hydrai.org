@@ -23,6 +23,7 @@ import { describe, expect, it } from 'vitest'
  * `hydrai:queryText` by parsed query (`src/execute/payload.ts`).
  *
  * toolbox-tier added T4 to the ladder in `src/vocab/tiers.ts`, and the term it reads.
+ * tier-individuals made the tiers hydrAI's own IRIs.
  *
  * This file is an adaptation (`sync-upstream.mjs` never touches it).
  */
@@ -73,9 +74,10 @@ const PINNED: Record<string, string[]> = {
     'toolbox: `${NS.hydrai}toolbox`,',
   ],
   'src/vocab/tiers.ts': [
+    'export const TIERS = [HYDRAI.T0, HYDRAI.T1, HYDRAI.T2, HYDRAI.T3, HYDRAI.T4] as const',
     'const toolbox = readToolbox(graph, discovered.entrypoint)',
-    "if (tier === 'T3' && evidence.toolboxTakesPost) {",
-    "T4: 'Toolbox — agents add the tools they reuse',",
+    'if (tier === HYDRAI.T3 && evidence.toolboxTakesPost) {',
+    "[HYDRAI.T4]: 'Toolbox — agents add the tools they reuse',",
   ],
   'src/rdf/ingest.ts': ['export async function valuesInDocumentOrder(', 'export function isJsonType(contentType: string | null): boolean {'],
   'src/execute/payload.ts': [

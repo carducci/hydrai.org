@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createContextStore } from '../src/rdf/document-loader'
 import { quadsFromJsonLd, quadsFromTurtle } from '../src/rdf/ingest'
 import { createSessionGraph, type SessionGraph } from '../src/rdf/session-graph'
-import { GRAPHS } from '../src/rdf/terms'
+import { GRAPHS, HYDRAI } from '../src/rdf/terms'
 import { assessTier, dereferenceTargetOf, describeLadder } from '../src/vocab/tiers'
 
 import libraryVocab from './fixtures/library-vocab.json'
@@ -54,7 +54,7 @@ describe('tier detection', () => {
     const graph = await graphWith({ vocab: true })
     const assessment = assessTier(graph, NO_SPARQL, { ontology: false, contextResolved: false })
 
-    expect(assessment.tier).toBe('T0')
+    expect(assessment.tier).toBe(HYDRAI.T0)
     expect(assessment.evidence.vocabulary).toBe(true)
     expect(assessment.nextUnlocks).toMatch(/context/i)
   })
@@ -63,7 +63,7 @@ describe('tier detection', () => {
     const graph = await graphWith({ vocab: true })
     const assessment = assessTier(graph, NO_SPARQL, { ontology: false, contextResolved: true })
 
-    expect(assessment.tier).toBe('T1')
+    expect(assessment.tier).toBe(HYDRAI.T1)
     expect(assessment.nextUnlocks).toMatch(/SHACL|shapes/i)
   })
 
@@ -71,7 +71,7 @@ describe('tier detection', () => {
     const graph = await graphWith({ vocab: true, shapes: true })
     const assessment = assessTier(graph, NO_SPARQL, { ontology: false, contextResolved: true })
 
-    expect(assessment.tier).toBe('T2')
+    expect(assessment.tier).toBe(HYDRAI.T2)
     expect(assessment.evidence.shapes).toBe(true)
     expect(assessment.nextUnlocks).toMatch(/ontology/i)
   })
@@ -84,7 +84,7 @@ describe('tier detection', () => {
       { ontology: true, contextResolved: true },
     )
 
-    expect(assessment.tier).toBe('T3')
+    expect(assessment.tier).toBe(HYDRAI.T3)
     expect(assessment.nextUnlocks).toMatch(/toolbox.*\(T4\)/)
   })
 
@@ -146,7 +146,7 @@ describe('tier detection', () => {
     ])('reports T4 when a POST is documented on %s', async (_where, documented) => {
       const assessment = assessTier(await withToolbox(documented), SPARQL, FULL)
 
-      expect(assessment.tier).toBe('T4')
+      expect(assessment.tier).toBe(HYDRAI.T4)
       expect(assessment.nextUnlocks).toBeNull()
       expect(describeLadder(assessment).every((rung) => rung.reached)).toBe(true)
     })
@@ -155,7 +155,7 @@ describe('tier detection', () => {
       const vocab = { '@id': 'hydrai:toolbox', 'hydra:supportedOperation': { 'hydra:method': 'GET' } }
       const assessment = assessTier(await withToolbox({ vocab }), SPARQL, FULL)
 
-      expect(assessment.tier).toBe('T3')
+      expect(assessment.tier).toBe(HYDRAI.T3)
       expect(assessment.evidence.toolbox).toBe(true)
       expect(assessment.nextUnlocks).toMatch(/documents no POST.*\(T4\)/)
     })
@@ -164,7 +164,7 @@ describe('tier detection', () => {
       const books = { '@id': `${ENTRY}books`, 'hydrai:toolbox': { '@id': TOOLBOX, 'hydra:operation': POST } }
       const assessment = assessTier(await withToolbox({ entry: { 'hydra:collection': books } }), SPARQL, FULL)
 
-      expect(assessment.tier).toBe('T3')
+      expect(assessment.tier).toBe(HYDRAI.T3)
       expect(assessment.evidence.toolbox).toBe(false)
     })
 
@@ -172,7 +172,7 @@ describe('tier detection', () => {
       const vocab = { '@id': 'hydrai:toolbox', 'hydra:supportedOperation': POST }
       const assessment = assessTier(await withToolbox({ vocab }), NO_SPARQL, FULL)
 
-      expect(assessment.tier).toBe('T2')
+      expect(assessment.tier).toBe(HYDRAI.T2)
       expect(assessment.nextUnlocks).toMatch(/\(T3\)/)
     })
   })
@@ -191,7 +191,7 @@ describe('tier detection', () => {
         { ontology: true, contextResolved: true },
       )
 
-      expect(assessment.tier).toBe('T2')
+      expect(assessment.tier).toBe(HYDRAI.T2)
       expect(assessment.evidence.sparqlAdvertised).toBe(true)
       expect(assessment.evidence.sparqlReachable).toBe(false)
       expect(assessment.caveats.join(' ')).toMatch(/advertised but did not answer/i)
@@ -218,7 +218,7 @@ describe('tier detection', () => {
       const graph = await graphWith({ vocab: true, shapes: true })
       const assessment = assessTier(graph, NO_SPARQL, { ontology: false, contextResolved: false })
 
-      expect(assessment.tier).toBe('T0')
+      expect(assessment.tier).toBe(HYDRAI.T0)
     })
 
     it('is honest when there is no vocabulary at all', async () => {
@@ -237,7 +237,7 @@ describe('tier detection', () => {
         { ontology: true, contextResolved: true },
       )
 
-      expect(assessment.tier).toBe('T2')
+      expect(assessment.tier).toBe(HYDRAI.T2)
       expect(assessment.caveats.join(' ')).toMatch(/dereferencing a term IRI/i)
     })
 
@@ -252,7 +252,7 @@ describe('tier detection', () => {
         { ontology: true, contextResolved: true, ontologyAdvertised: true },
       )
 
-      expect(assessment.tier).toBe('T2')
+      expect(assessment.tier).toBe(HYDRAI.T2)
       expect(assessment.caveats.join(' ')).not.toMatch(/dereferencing a term IRI/i)
     })
   })

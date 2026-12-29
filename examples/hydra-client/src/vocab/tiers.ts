@@ -1,7 +1,7 @@
 import type { HttpClient } from '../http/client'
 import { FINDING_KINDS, type Findings } from '../rdf/findings'
 import type { SessionGraph, TermLike } from '../rdf/session-graph'
-import { GRAPHS, HYDRA, HYDRAI, RDF, RDFS, type GraphName } from '../rdf/terms'
+import { GRAPHS, HYDRA, HYDRAI, NS, RDF, RDFS, type GraphName } from '../rdf/terms'
 import type { DiscoveredApi } from './discover'
 
 /**
@@ -23,7 +23,13 @@ import type { DiscoveredApi } from './discover'
  * T0 is the floor and must work.
  */
 
-export type Tier = 'T0' | 'T1' | 'T2' | 'T3' | 'T4'
+/** hydrAI's `CapabilityTier` individuals, lowest first. `test/tier-vocabulary.test.ts` checks them. */
+export const TIERS = [HYDRAI.T0, HYDRAI.T1, HYDRAI.T2, HYDRAI.T3, HYDRAI.T4] as const
+
+export type Tier = (typeof TIERS)[number]
+
+/** The short name people read: `T3` for `https://hydrai.org/ns/agent#T3`. */
+export const tierName = (tier: Tier): string => tier.slice(NS.hydrai.length)
 
 export interface TierEvidence {
   readonly vocabulary: boolean
@@ -198,14 +204,14 @@ export function assessTier(
 
   // Each tier requires every tier beneath it. A shapes graph without a context does not make T2 —
   // claiming it would mean claiming payload keys the client cannot actually resolve.
-  let tier: Tier = 'T0'
+  let tier: Tier = HYDRAI.T0
   let nextUnlocks: string | null =
     'A JSON-LD context would let payload keys be resolved to IRIs instead of taken on trust (T1).'
 
   if (!evidence.vocabulary) {
     // Below the floor. Reported honestly rather than dressed as T0.
     return {
-      tier: 'T0',
+      tier: HYDRAI.T0,
       evidence,
       nextUnlocks: 'A Hydra ApiDocumentation is the floor — without it there is no tool surface at all.',
       caveats,
@@ -213,27 +219,27 @@ export function assessTier(
   }
 
   if (evidence.context) {
-    tier = 'T1'
+    tier = HYDRAI.T1
     nextUnlocks =
       'A SHACL shapes graph would turn datatypes and value sets into schema constraints and a ' +
       'pre-dispatch gate, so invalid writes cost no request (T2).'
   }
-  if (tier === 'T1' && evidence.shapes) {
-    tier = 'T2'
+  if (tier === HYDRAI.T1 && evidence.shapes) {
+    tier = HYDRAI.T2
     nextUnlocks =
       'An ontology plus a reachable SPARQL endpoint would add subclass reasoning and move analytics ' +
       'to the server, removing the completeness gate on aggregation (T3).'
   }
-  if (tier === 'T2' && evidence.ontology && evidence.sparqlReachable) {
-    tier = 'T3'
+  if (tier === HYDRAI.T2 && evidence.ontology && evidence.sparqlReachable) {
+    tier = HYDRAI.T3
     nextUnlocks = evidence.toolbox
       ? 'The API names a toolbox but documents no POST on it. Taking one would let an agent publish the ' +
         'queries it repeats as tools, and call them instead of writing them again (T4).'
       : 'A toolbox that takes a POST, named from the entry point, would let an agent publish the ' +
         'queries it repeats as tools, and call them instead of writing them again (T4).'
   }
-  if (tier === 'T3' && evidence.toolboxTakesPost) {
-    tier = 'T4'
+  if (tier === HYDRAI.T3 && evidence.toolboxTakesPost) {
+    tier = HYDRAI.T4
     nextUnlocks = null
   }
 
@@ -246,18 +252,17 @@ export function describeLadder(assessment: TierAssessment): ReadonlyArray<{
   label: string
   reached: boolean
 }> {
-  const order: Tier[] = ['T0', 'T1', 'T2', 'T3', 'T4']
-  const reachedIndex = order.indexOf(assessment.tier)
+  const reachedIndex = TIERS.indexOf(assessment.tier)
 
   const labels: Record<Tier, string> = {
-    T0: 'Vocabulary — operations, methods, required fields',
-    T1: 'JSON-LD context — keys resolved to IRIs',
-    T2: 'SHACL shapes — enforced constraints',
-    T3: 'Ontology + SPARQL — reasoning and server-side analytics',
-    T4: 'Toolbox — agents add the tools they reuse',
+    [HYDRAI.T0]: 'Vocabulary — operations, methods, required fields',
+    [HYDRAI.T1]: 'JSON-LD context — keys resolved to IRIs',
+    [HYDRAI.T2]: 'SHACL shapes — enforced constraints',
+    [HYDRAI.T3]: 'Ontology + SPARQL — reasoning and server-side analytics',
+    [HYDRAI.T4]: 'Toolbox — agents add the tools they reuse',
   }
 
-  return order.map((tier, index) => ({
+  return TIERS.map((tier, index) => ({
     tier,
     label: labels[tier],
     reached: index <= reachedIndex,

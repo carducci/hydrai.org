@@ -162,6 +162,8 @@ describe('the MCP shell drives the runtime end to end', () => {
   it('connect returns the collections index with addresses and write verbs, and a handle', async () => {
     const connected = await call(client, 'connect', { entrypoint: `${fake.origin}/Api/` })
     const body = textOf(connected)
+    // The tier is named for people and identified by hydrAI's own term (tier-individuals).
+    expect(body).toMatch(/^Capability tier: (T\d) <https:\/\/hydrai\.org\/ns\/agent#\1>\.$/m)
 
     expect(body).toContain('Session handle')
     expect(handle).not.toEqual('')
