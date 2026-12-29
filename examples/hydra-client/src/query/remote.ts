@@ -120,8 +120,10 @@ export async function runRemotely(
       return unreadable(`: ${cause instanceof Error ? cause.message : String(cause)}`)
     }
   }
-  if (type !== RESULTS_JSON) return unreadable()
-
+  /*
+   * Any other type is read as SPARQL results JSON, as it was before JSON-LD was asked for: an endpoint
+   * that labels the standard body `application/json`, or sends no type, answers as it always did.
+   */
   let parsed: SparqlResults
   try {
     parsed = JSON.parse(response.body) as SparqlResults

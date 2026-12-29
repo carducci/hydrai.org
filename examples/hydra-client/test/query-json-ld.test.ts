@@ -150,6 +150,16 @@ describe('the sparql tool reads a JSON-LD answer', () => {
     expect(outcome.ok).toBe(true)
     expect(outcome.content).toContain(`${API}/stacks/2 | `)
   })
+
+  it.each([['application/json'], ['text/plain'], [null]])(
+    'still reads the standard format labelled %s, as before',
+    async (type) => {
+      const { http, loader } = endpointServing(JSON.stringify(SELECT_JSON), type)
+      const result = await runRemotely('SELECT * WHERE { ?s ?p ?o }', ENDPOINT, http, loader)
+      expect(isRemoteFailure(result) ? result.reason : null).toBeNull()
+      expect(isRemoteFailure(result) ? [] : result.rows).toHaveLength(SELECT_JSON.results.bindings.length)
+    },
+  )
 })
 
 describe('an answer the client cannot read', () => {
