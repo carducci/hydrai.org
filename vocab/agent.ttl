@@ -23,7 +23,7 @@
 # refined by real-world implementation. Term IRIs are stable across versions; the
 # version lives here on the ontology, never in a term IRI. 0.1 gave agents a
 # greeting and example queries; 0.2 adds tools, toolboxes, categories, run-time
-# values and cache policy.
+# values, cache policy and capability tiers.
 #
 # Mapping, as schema.org maps its own: an agent# term is owl:equivalentClass or
 # owl:equivalentProperty to another vocabulary's term when the meaning is the
@@ -537,6 +537,60 @@ hydrai:expiresAt
     rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
     rdfs:comment    """When a stored result goes stale: the Expires header field of RFC 9111. Its value
 is an xsd:dateTime, or a RunTimeValue the server resolves (the end of today, in the API's time zone).""" .
+
+
+# ── Capability tiers ─────────────────────────────────────────────────────────
+# How much an API publishes for an agent to work with, as a client finds it.
+
+hydrai:CapabilityTier
+    a               rdfs:Class, owl:Class ;
+    rdfs:label      "capability tier" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:seeAlso    <https://hydrai.org/docs/capability-tiers> ;
+    rdfs:comment    """How much an API publishes for an agent to work with. Its instances are T0, T1, T2,
+T3 and T4. Each names the tier beneath it with dcterms:requires, so an API on a tier meets every tier
+below it. A tier is a client's finding when it connects, never the API's claim about itself.""" .
+
+hydrai:T0
+    a               hydrai:CapabilityTier, owl:NamedIndividual ;
+    rdfs:label      "T0: vocabulary" ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The API publishes a vocabulary: its classes, the operations each supports, and
+the fields they require. The floor: an agent can act on this alone.""" .
+
+hydrai:T1
+    a               hydrai:CapabilityTier, owl:NamedIndividual ;
+    rdfs:label      "T1: context" ;
+    dcterms:requires hydrai:T0 ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The API also serves a JSON-LD context that resolves, so a payload's keys are IRIs with
+meanings rather than spellings an agent guesses at.""" .
+
+hydrai:T2
+    a               hydrai:CapabilityTier, owl:NamedIndividual ;
+    rdfs:label      "T2: shapes" ;
+    dcterms:requires hydrai:T1 ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The API also publishes a SHACL shapes graph, so a client can check a value against the
+API's constraints and refuse an invalid write before it sends a request.""" .
+
+hydrai:T3
+    a               hydrai:CapabilityTier, owl:NamedIndividual ;
+    rdfs:label      "T3: ontology and SPARQL" ;
+    dcterms:requires hydrai:T2 ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The API also has an ontology and a SPARQL endpoint that answers, so a client can
+reason over subclasses and have totals computed on the server, over the whole dataset. An endpoint that
+is advertised and does not answer does not count.""" .
+
+hydrai:T4
+    a               hydrai:CapabilityTier, owl:NamedIndividual ;
+    rdfs:label      "T4: toolbox" ;
+    dcterms:requires hydrai:T3 ;
+    rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
+    rdfs:comment    """The API also names a toolbox from its entry point and documents a POST on it, so an agent
+can publish the queries it repeats as tools and call them instead of writing them again. A toolbox that
+takes no POST does not count.""" .
 
 
 # ── Shapes for tools ─────────────────────────────────────────────────────────
