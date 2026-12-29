@@ -111,7 +111,7 @@ hydrai:overEndpoint
     a               rdf:Property, owl:ObjectProperty ;
     rdfs:label      "over endpoint" ;
     rdfs:isDefinedBy <https://hydrai.org/ns/agent> ;
-    rdfs:comment    "The endpoint an example query runs against." .
+    rdfs:comment    "The endpoint a query runs against." .
 
 hydrai:ExampleQueryShape
     a               sh:NodeShape ;

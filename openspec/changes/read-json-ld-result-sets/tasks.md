@@ -13,7 +13,7 @@
 
 ## 3. Vocabulary and docs
 
-- [ ] 3.1 Change `overEndpoint`'s comment in `vocab/agent.ttl` and add "A next page" to `site/docs/named-query.md`, following `STYLE.md`; proof: `npm test` and `npm run build` at the root (overEndpoint names the endpoint of any query)
+- [x] 3.1 Change `overEndpoint`'s comment in `vocab/agent.ttl` and add "A next page" to `site/docs/named-query.md`, following `STYLE.md`; proof: `npm test` and `npm run build` at the root (overEndpoint names the endpoint of any query)
 - [ ] 3.2 Say in `examples/hydra-client/README.md` what `sparql` asks for and how a next page is shown; proof: `npm test` at the root (A next page offered as a query is shown whole)
 
 ## 4. verify

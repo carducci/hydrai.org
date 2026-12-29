@@ -37,6 +37,37 @@ A named query is a [`SparqlTool`](/ns/agent#SparqlTool), so it carries its [`que
         hydrai:maxAge     "PT5M"^^xsd:duration ] .
 ```
 
+## A next page
+
+A result is rarely one page. A server that pages it says where the rest is with `hydra:next` on the result set, and the client copies what it says instead of guessing at a query of its own. The next page comes in one of two forms.
+
+For a named query, the next page is a resource: its result has an IRI, so the next page has one too, and an agent reads it with `follow` like any other.
+
+```turtle
+@prefix hydra: <http://www.w3.org/ns/hydra/core#> .
+@prefix rs:    <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+</queries/9f3c…/result/page/1> a rs:ResultSet ;
+    hydra:next </queries/9f3c…/result/page/2> .
+```
+
+For an ad hoc query (one the agent wrote and sent to the endpoint), the next page is the next query: its [`queryText`](/ns/agent#queryText), with the endpoint it runs over as [`overEndpoint`](/ns/agent#overEndpoint). An agent sends it as it is.
+
+```turtle
+@prefix hydra:  <http://www.w3.org/ns/hydra/core#> .
+@prefix hydrai: <https://hydrai.org/ns/agent#> .
+@prefix rs:     <http://www.w3.org/2001/sw/DataAccess/tests/result-set#> .
+
+[] a rs:ResultSet ;
+    hydra:next [
+        hydrai:queryText   "SELECT ?region ?amount WHERE { … } ORDER BY ?region LIMIT 50 OFFSET 50" ;
+        hydrai:overEndpoint </sparql> ] .
+```
+
+The second form has no IRI on purpose. An ad hoc query has no name, and putting its text in a URL to give it one would write the query into every log the URL passes through: the server's, the proxy's, and the agent's history. A blank node carries it in the body instead.
+
+The next query is a value the server provided, so a client treats it as untrusted (see the [safety posture](/docs/safety/)): it shows it to the agent, sends it only to its own endpoint, and runs it through the same checks as any query the agent writes.
+
 ## The stored text is never trusted
 
 Storing a query does not make it safe. Anyone allowed to publish a named query can write one that reads more than its caller should see, or that reaches out through `SERVICE` federation. So a server runs every named query **under the caller's authority**, through the same execution containment as an ad-hoc query. A named query is a convenience, never a privilege: it can return only what the caller could have asked for directly.
