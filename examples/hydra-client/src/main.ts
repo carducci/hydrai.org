@@ -30,7 +30,7 @@ import {
 } from './vocab/capability'
 import { discoverApi } from './vocab/discover'
 import { materialiseValueSets } from './vocab/value-sets'
-import { assessTier, probeOntology } from './vocab/tiers'
+import { assessTier, probeOntology, tierName } from './vocab/tiers'
 
 /**
  * Entry point (task 7.7).
@@ -215,7 +215,7 @@ async function connect(): Promise<void> {
       contextResolved: discovered.contextsUnreachable.length === 0 && discovered.contextUsable,
       ontologyAdvertised: discovered.ontologyUrl !== null,
     })
-    trace.log(`Capability tier: ${assessment.tier}`, 'info')
+    trace.log(`Capability tier: ${tierName(assessment.tier)}`, 'info')
     for (const caveat of assessment.caveats) trace.log(caveat, 'warn')
 
     // ── 3. Projection. One tool per declared affordance, plus the client's own query tool.
@@ -299,7 +299,7 @@ async function connect(): Promise<void> {
 
     // ── 5. The agent, if there is a key. Everything above is about the API and stands without one.
     if (!connection.modelKey) {
-      form.setStatus(`${assessment.tier} — add a model key to chat`, 'error')
+      form.setStatus(`${tierName(assessment.tier)} — add a model key to chat`, 'error')
       trace.log(
         'Connected and the surface is projected. Add an Anthropic API key to ask questions — ' +
           'everything above this line is about the API and needed no key.',
@@ -336,7 +336,7 @@ async function connect(): Promise<void> {
 
     chat.setEnabled(true)
     chat.focus()
-    form.setStatus(`connected — ${assessment.tier}`, 'connected')
+    form.setStatus(`connected — ${tierName(assessment.tier)}`, 'connected')
     trace.log(`Ready. Asking ${capability.displayName}.`, 'success')
   } catch (cause) {
     /*

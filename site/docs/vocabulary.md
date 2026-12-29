@@ -43,7 +43,7 @@ Published at `https://hydrai.org/`, the namespace is partitioned. **A partition 
    │
    └── ns/agent#  INVENTION     the agentic gap HydrAI owns outright
                   today: greeting, exampleQuery, tools, toolboxes, categories,
-                  run-time values, cache policy.
+                  run-time values, cache policy, capability tiers.
                   0.2, evolving as the reference client demands a term.
 
    VoID · SHACL · JSON-LD · schema.org  →  REFERENCED, never mirrored, never a partition.
@@ -96,6 +96,7 @@ An agent also needs to *use* what an API offers, and to find the right thing amo
 | [**Categories**](/docs/toolboxes/#categories) | `Category`, `CategoryScheme`, `broader`, `inScheme`, `theme`; the seed scheme `purposes` with `report`, `briefing`, `lookup`, `export` | ≡ `skos:Concept`, `skos:ConceptScheme`, `skos:broader`, `skos:inScheme`, `dcat:theme` |
 | [**Run-time values**](/docs/run-time-values/) | `RunTimeValue`, `valueType`, `default` | |
 | [**Cache policy**](/docs/cache-policy/) | `CachePolicy`, `cachePolicy`, `cacheScope` with `PrivateCache`, `SharedCache`, `NoStore`; `maxAge`, `staleWhileRevalidate`, `expiresAt` | the directives of RFC 9111 and RFC 5861, named in each comment |
+| [**Capability tiers**](/docs/capability-tiers/) | `CapabilityTier` with `T0`, `T1`, `T2`, `T3`, `T4` | ordered by `dcterms:requires` |
 
 Shapes: `ToolShape`, `NamedQueryShape`, `ToolboxShape`, `CachePolicyShape`. `ExampleQuery` and its terms are unchanged.
 

@@ -95,6 +95,7 @@ const TERMS_0_2 = {
     'CachePolicy', 'cachePolicy', 'cacheScope', 'CacheScope', 'PrivateCache', 'SharedCache', 'NoStore',
     'maxAge', 'staleWhileRevalidate', 'expiresAt',
   ],
+  tiers: ['CapabilityTier', 'T0', 'T1', 'T2', 'T3', 'T4'],
   shapes: ['ToolShape', 'NamedQueryShape', 'ToolboxShape', 'CachePolicyShape'],
 }
 
@@ -196,6 +197,20 @@ test('agent#: an API extends the seed, and a tool themed with its category is fo
     .filter((q) => reports.has(q.object.value))
     .map((q) => q.subject.value)
   assert.deepEqual(tools, ['https://api.example/sales'])
+})
+
+test('agent#: CapabilityTier has exactly T0 to T4, each requiring the one beneath it', async () => {
+  const { store, model } = await load('agent')
+  const RDF_NS = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
+  const tiers = store.getSubjects(RDF_NS + 'type', AGENT_NS + 'CapabilityTier', null).map((s) => s.value)
+  assert.deepEqual(tiers.sort(), ['T0', 'T1', 'T2', 'T3', 'T4'].map((local) => AGENT_NS + local))
+  for (const [index, tier] of tiers.entries()) {
+    const local = tier.slice(AGENT_NS.length)
+    assert.equal(model.byLocal[local].kindLabel, 'named individual')
+    assert.ok(model.byLocal[local].label.startsWith(`${local}: `), `${local}'s label does not name it`)
+    const requires = store.getObjects(tier, 'http://purl.org/dc/terms/requires', null).map((o) => o.value)
+    assert.deepEqual(requires, index === 0 ? [] : [tiers[index - 1]], `${local} requires the wrong tier`)
+  }
 })
 
 test('agent#: RunTimeValue is a mechanism without instances', async () => {

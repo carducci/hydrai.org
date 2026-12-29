@@ -132,6 +132,13 @@ export const HYDRAI = {
   /** From the entry point to the API's root toolbox. */
   toolbox: `${NS.hydrai}toolbox`,
   Toolbox: `${NS.hydrai}Toolbox`,
+  /** How much an API publishes, graded in `vocab/tiers.ts`. Its individuals, lowest first. */
+  CapabilityTier: `${NS.hydrai}CapabilityTier`,
+  T0: `${NS.hydrai}T0`,
+  T1: `${NS.hydrai}T1`,
+  T2: `${NS.hydrai}T2`,
+  T3: `${NS.hydrai}T3`,
+  T4: `${NS.hydrai}T4`,
 } as const
 
 /**

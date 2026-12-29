@@ -20,6 +20,7 @@ export default [
       { text: 'Toolboxes and categories', url: '/docs/toolboxes/' },
       { text: 'Run-time values', url: '/docs/run-time-values/' },
       { text: 'Cache policy', url: '/docs/cache-policy/' },
+      { text: 'Capability tiers', url: '/docs/capability-tiers/' },
       { text: 'Safety posture', url: '/docs/safety/' },
       { text: 'agent# namespace ↗', url: '/ns/agent' },
       { text: 'core# (Hydra mirror) ↗', url: '/ns/core' },

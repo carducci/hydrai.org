@@ -18,7 +18,7 @@ import {
   primaryNamespace,
 } from '../src/vocab/capability'
 import { discoverApi } from '../src/vocab/discover'
-import { assessTier, probeOntology } from '../src/vocab/tiers'
+import { assessTier, probeOntology, tierName } from '../src/vocab/tiers'
 import { materialiseValueSets } from '../src/vocab/value-sets'
 
 /**
@@ -140,7 +140,7 @@ export async function composeSession(
     ontologyAdvertised: discovered.ontologyUrl !== null,
     localQueries,
   })
-  trace.log(`Capability tier: ${assessment.tier}`, 'info')
+  trace.log(`Capability tier: ${tierName(assessment.tier)}`, 'info')
   for (const caveat of assessment.caveats) trace.log(caveat, 'warn')
 
   const constraints = (iri: string) => constraintsFor(graph, iri)
@@ -205,7 +205,7 @@ export async function composeSession(
   const endpointDisposition = describeEndpoint(endpoint, discovered.sparqlEndpoint, localQueries)
 
   const map = [
-    `Capability tier: ${assessment.tier}.`,
+    `Capability tier: ${tierName(assessment.tier)} <${assessment.tier}>.`,
     ...(assessment.caveats.length > 0 ? [`Caveats: ${assessment.caveats.join(' ')}`] : []),
     endpointDisposition,
     '',
