@@ -361,7 +361,7 @@
   <div class="section">
     <h2>What your API publishes decides what the agent can do</h2>
     <p>
-      Almost no API publishes all four documents on day one, and a client that demanded them all would prove nothing portable. So this one <strong>detects what is actually there, tells you which rung you are on, and degrades at a named layer</strong> rather than either failing or doing less without saying so. Connect it to your own API and the badge in the sidebar is a roadmap: it says what you publish today, and what publishing the next document would buy you.
+      Almost no API publishes everything on this ladder on day one, and a client that demanded them all would prove nothing portable. So this one <strong>detects what is actually there, tells you which rung you are on, and degrades at a named layer</strong> rather than either failing or doing less without saying so. Connect it to your own API and the badge in the sidebar is a roadmap: it says what you publish today, and what publishing the next document would buy you.
     </p>
 
     <div class="steps">
@@ -391,6 +391,13 @@
         <div class="step-body">
           <strong>+ an ontology and a reachable SPARQL endpoint: reasoning and server-side analytics</strong>
           <p>Subclass closure, and aggregate questions answered by the endpoint over the whole dataset instead of locally over what was fetched. <em>Reachable</em> is doing real work in that sentence: an advertised endpoint is a claim, so the client probes it and believes the probe. And reachable is not the same as synchronised: an endpoint that answers but holds a different count than the API declares is <em>stale</em>, and rather than trust a mirror that has drifted the client falls through to the complete local path, with the divergence recorded as provenance on the answer so the reader can see which dataset replied. This deployment has advertised an endpoint that was live and one that was dead without changing the advertisement.</p>
+        </div>
+      </div>
+      <div class="tier-row">
+        <div class="tier-badge">T4</div>
+        <div class="step-body">
+          <strong>+ a <a href="https://hydrai.org/docs/toolboxes/" target="_blank" rel="noopener">toolbox</a> agents can add to: the agent reshapes its own interface</strong>
+          <p>The entry point names a toolbox with <code>hydrai:toolbox</code>, and the API documents a <code>POST</code> on it. An agent that has worked out a query it will need again publishes it as a <a href="https://hydrai.org/docs/tools/" target="_blank" rel="noopener">tool</a>, and from then on follows a link where it used to write SPARQL. That costs fewer tokens, and it is more accurate, because the stored query runs the same way every time. The five controls stay as they are; what changes is what the API offers through them, and the next agent to connect finds those tools too. An agent uses a toolbox it finds on any rung. A toolbox that takes no <code>POST</code> leaves you on T3, because the agent can call the tools it was given and add none of its own.</p>
         </div>
       </div>
     </div>
