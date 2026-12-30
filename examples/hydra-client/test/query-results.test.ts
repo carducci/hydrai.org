@@ -15,6 +15,7 @@ import magoContext from './fixtures/mago-context.json'
 import magoEntrypoint from './fixtures/mago-entrypoint.json'
 import magoShapes from './fixtures/mago-shapes.json'
 import magoVocab from './fixtures/mago-vocab.json'
+import { pageWithForeignNext, pageWithIriNext } from './fixtures/result-pages'
 
 /**
  * A query's result set reads as a table (query-results-and-echo, design D1 and D2).
@@ -175,10 +176,10 @@ describe('a result set renders as a table', () => {
     }
     const executor = await executorServing({ [RESULT]: jsonLd(many) })
     const { content } = await executor.execute('get_resource', { iri: RESULT })
-    expect(content).toContain('60 rows.')
+    expect(content).toContain('Rows 1–50 of 60.')
     expect(content).toContain(`${EVENT}50 | `)
     expect(content).not.toContain(`${EVENT}51 | `)
-    expect(content).toContain('…and 10 more rows, not listed.')
+    expect(content).toContain('Rows 51–60 are not listed.')
   })
 
   it("shows an ASK's rs:boolean through follow", async () => {
@@ -203,6 +204,46 @@ describe('a result set renders as a table', () => {
     expect(outcome.content).toBe(
       `@id: ${EVENT}10\n@type: http://schema.org/Event\nlabel: Spring gala\nseeAlso: ${EVENT}11`,
     )
+  })
+})
+
+describe("a result set's next page is offered to follow", () => {
+  const PAGE = `${RESULT}/Page/1`
+  const BASE = `${ENTRY}Item`
+
+  it('lists 50 rows, then says more rows follow and gives the next page once', async () => {
+    const executor = await executorServing({ [PAGE]: jsonLd(pageWithIriNext(RESULT, BASE)) })
+    const { ok, content } = await executor.execute('follow', { iri: PAGE })
+
+    expect(ok).toBe(true)
+    expect(content).toContain(`${BASE}/items/50`)
+    const more = content.indexOf(`More rows follow. Next page: <${RESULT}/Page/2> — read it with follow.`)
+    expect(more).toBeGreaterThan(content.indexOf(`${BASE}/items/50`))
+    expect(content.split(`${RESULT}/Page/2`)).toHaveLength(2)
+    // The plain data line is gone: it did not say the next page was the rest of the rows.
+    expect(content).not.toMatch(/^next: /m)
+  })
+
+  it('says the same through get_resource', async () => {
+    const executor = await executorServing({ [PAGE]: jsonLd(pageWithIriNext(RESULT, BASE)) })
+    const { content } = await executor.execute('get_resource', { iri: PAGE })
+    expect(content).toContain(`More rows follow. Next page: <${RESULT}/Page/2> — read it with follow.`)
+  })
+
+  it('does not say more rows follow on the last page', async () => {
+    const last = pageWithIriNext(RESULT, BASE)
+    delete last['hydra:next']
+    const executor = await executorServing({ [PAGE]: jsonLd(last) })
+    const { content } = await executor.execute('follow', { iri: PAGE })
+    expect(content).toContain(`${BASE}/items/50`)
+    expect(content).not.toContain('More rows follow')
+  })
+
+  it('does not offer a next query where the session has no endpoint, and names the one it gave', async () => {
+    const executor = await executorServing({ [PAGE]: jsonLd({ ...pageWithForeignNext(BASE), '@id': PAGE }) })
+    const { content } = await executor.execute('follow', { iri: PAGE })
+    expect(content).toContain('More rows follow at <https://elsewhere.example/sparql>')
+    expect(content).not.toContain('exactly as it is')
   })
 })
 

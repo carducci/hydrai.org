@@ -25,6 +25,12 @@ import { describe, expect, it } from 'vitest'
  * toolbox-tier added T4 to the ladder in `src/vocab/tiers.ts`, and the term it reads.
  * tier-individuals made the tiers hydrAI's own IRIs.
  *
+ * read-json-ld-result-sets changed five more: `sparql` asks for JSON-LD first and reads by content type
+ * (`src/query/remote.ts`, with the loader its callers in `src/query/engine.ts` and `src/query/sync.ts`
+ * pass), a result set's next page is shown as what it is and the client's own cut no longer says the
+ * rows are held (`src/query/results.ts`), and `follow` shows the next page in place of a `next:` line
+ * (`src/execute/dispatch.ts`). The reader they share, `src/query/result-set.ts`, is downstream-only.
+ *
  * This file is an adaptation (`sync-upstream.mjs` never touches it).
  */
 const PINNED: Record<string, string[]> = {
@@ -67,11 +73,33 @@ const PINNED: Record<string, string[]> = {
     'const columnOrder = new Map<string, readonly string[]>()',
     'if (!(cause instanceof SyntaxError) || isJsonType(response.contentType)) throw cause',
     '`which holds no RDF this client reads, so nothing is held about it.`,',
+    'const read = readResultSet(graph, iri, columnOrder.get(iri))',
+    'const next = rebaseNext(read.next, collectionDeps)',
+    'const RESULT_SET_TABLE = new Set<string>([RS.resultVariable, RS.solution, RS.boolean, HYDRA.next])',
   ],
   'src/rdf/terms.ts': [
     "rs: 'http://www.w3.org/2001/sw/DataAccess/tests/result-set#',",
     'export const RS = {',
     'toolbox: `${NS.hydrai}toolbox`,',
+    'NamedQuery: `${NS.hydrai}NamedQuery`,',
+  ],
+  'src/query/remote.ts': [
+    'export const RESULTS_ACCEPT = `${LD_JSON}, ${RESULTS_JSON};q=0.9`',
+    'accept: RESULTS_ACCEPT,',
+    'return await readJsonLd(response.body, response.url || endpoint, loader)',
+  ],
+  'src/query/results.ts': [
+    'export function renderNext(next: NextPage | null | undefined, endpoint: string | null = null): string | null {',
+    'cut ? `Rows 1–${shown.length} of ${total}.` : `${total} row${total === 1 ? \'\' : \'s\'}.`,',
+    'export function storesQueries(model: CapabilityModel): boolean {',
+  ],
+  'src/query/engine.ts': [
+    'const result = await runRemotely(query, deps.sparqlEndpoint, deps.http, deps.contexts.load)',
+    'const next = rebaseNext(result.next ?? null, deps)',
+    'endpoint: deps.sparqlEndpoint,',
+  ],
+  'src/query/sync.ts': [
+    'const counted = await runRemotely(countQuery(entry.memberClassIri), deps.endpoint, deps.http, deps.contexts.load)',
   ],
   'src/vocab/tiers.ts': [
     'export const TIERS = [HYDRAI.T0, HYDRAI.T1, HYDRAI.T2, HYDRAI.T3, HYDRAI.T4] as const',

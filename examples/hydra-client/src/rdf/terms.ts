@@ -128,6 +128,8 @@ export const HYDRAI = {
   ExampleQuery: `${NS.hydrai}ExampleQuery`,
   intent: `${NS.hydrai}intent`,
   queryText: `${NS.hydrai}queryText`,
+  /** A query an API stores; an operation that takes one is how an agent publishes a query. */
+  NamedQuery: `${NS.hydrai}NamedQuery`,
   overEndpoint: `${NS.hydrai}overEndpoint`,
   /** From the entry point to the API's root toolbox. */
   toolbox: `${NS.hydrai}toolbox`,

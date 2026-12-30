@@ -555,6 +555,21 @@ test('agent#: NamedQuery and its page say the publishing server parses the text 
   assert.match(page, /makes no claim that the text is a read/)
 })
 
+// read-json-ld-result-sets: overEndpoint names the endpoint of any query, and the named query page
+// shows a next page as an IRI and as a query, and says why the query has no IRI.
+test('agent#: overEndpoint names the endpoint of any query, and the named query page shows a next page', async () => {
+  const { model } = await load('agent')
+  assert.equal(model.byLocal.overEndpoint.comment, 'The endpoint a query runs against.')
+  assert.doesNotMatch(model.byLocal.overEndpoint.comment, /example/)
+  const page = await readFile(resolve(here, '../site/docs/named-query.md'), 'utf8')
+  const section = page.split('\n## A next page\n')[1]?.split('\n## ')[0] ?? ''
+  assert.ok(section, 'site/docs/named-query.md has a section "A next page"')
+  assert.match(section, /hydra:next <[^>]+> \./)
+  assert.match(section, /hydra:next \[\s+hydrai:queryText\s+"[^"]+" ;\s+hydrai:overEndpoint <[^>]+> \]/)
+  assert.match(section.replace(/\s+/g, ' '), /has no IRI on purpose/)
+  assert.match(section, /log/)
+})
+
 // Review of PR 6 at 152da0c: the premise tests above import a SPARQL parser the root package.json does
 // not declare. It resolves only because npm hoists it from hydra-client's @comunica dependency, so a
 // sync that reconciles hydra-client's dependencies to upstream's can remove it, or move it to another

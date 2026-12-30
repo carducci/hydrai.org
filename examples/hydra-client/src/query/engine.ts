@@ -13,7 +13,8 @@ import { checkTerms, compactIri, describeUndeclared } from './gate'
 import { runLocally } from './local'
 import { isParseFailure, parseQuery, type ParsedQuery } from './parse'
 import { isRemoteFailure, runRemotely } from './remote'
-import { renderRows, type QueryRows } from './results'
+import { rebaseNext } from './result-set'
+import { renderRows, storesQueries, type QueryRows } from './results'
 import { scopeQuery, type ScopedCollection } from './scope'
 import { checkEndpointSync, divergenceLines } from './sync'
 
@@ -95,6 +96,11 @@ export interface QueryEngineDeps {
 
 export interface QueryRunner {
   run(query: string): Promise<QueryOutcome>
+  /**
+   * The endpoint a query is sent to, or `null` when none answered. A next page offered as a query is
+   * offered only over this one (read-json-ld-result-sets, design D2).
+   */
+  readonly endpoint?: string | null
 }
 
 /** A refusal: nothing ran, nothing was requested, and the reason is the whole content. */
@@ -283,7 +289,11 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
   }
 
   function present(result: QueryRows, where: 'remote' | 'local', note?: string): QueryOutcome {
-    const rendered = renderRows(result)
+    const next = rebaseNext(result.next ?? null, deps)
+    const rendered = renderRows(
+      { ...result, next },
+      { endpoint: deps.sparqlEndpoint, storesQueries: storesQueries(deps.model) },
+    )
     return {
       ok: true,
       content: note ? `${note}\n\n${rendered}` : rendered,
@@ -380,6 +390,7 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
   }
 
   return {
+    endpoint: deps.sparqlEndpoint,
     async run(query: string): Promise<QueryOutcome> {
       if (!localQueries && deps.sparqlEndpoint === null) {
         // Before parsing, scoping or anything else: with nowhere to run it, the query's own faults
@@ -536,7 +547,7 @@ export function createQueryRunner(deps: QueryEngineDeps): QueryRunner {
         }
 
         deps.trace.log(`Running the query on the endpoint at ${deps.sparqlEndpoint}`, 'sparql')
-        const result = await runRemotely(query, deps.sparqlEndpoint, deps.http)
+        const result = await runRemotely(query, deps.sparqlEndpoint, deps.http, deps.contexts.load)
         if (isRemoteFailure(result)) {
           // Not retried locally. Two runs of one query answering from different datasets, with
           // nothing in the result saying which, is worse than one honest failure.
