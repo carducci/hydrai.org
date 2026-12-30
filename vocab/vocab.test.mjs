@@ -79,6 +79,44 @@ test('agent#: declares the 0.1 orientation terms and shapes', async () => {
   }
 })
 
+// openspec/changes/map-greeting-to-mcp-instructions: an MCP server's `instructions` is a channel for a greeting.
+test("agent#: greeting's comment says the API's own MCP server can deliver it as `instructions`", async () => {
+  const { model } = await load('agent')
+  assert.match(model.byLocal.greeting.comment.replace(/\s+/g, ' '),
+    /The API's own MCP server can deliver it as the protocol's `?instructions`?\./)
+})
+
+test("site: the Orientation row says `instructions` belongs to one protocol's connection, and no page says it died", async () => {
+  const { readdir } = await import('node:fs/promises')
+  const docs = resolve(here, '../site/docs')
+  for (const name of (await readdir(docs)).filter((n) => n.endsWith('.md'))) {
+    const page = (await readFile(resolve(docs, name), 'utf8')).replace(/\s+/g, ' ')
+    assert.doesNotMatch(page, /died with/, `site/docs/${name} says MCP's instructions died`)
+  }
+  const vocabulary = await readFile(resolve(docs, 'vocabulary.md'), 'utf8')
+  const row = vocabulary.split('\n').find((line) => line.startsWith('| **Orientation** |'))
+  assert.ok(row, 'vocabulary.md has an Orientation row')
+  assert.match(row, /`instructions` belongs to one protocol's connection/)
+})
+
+test('site: the greeting page limits `instructions` to the API\'s own publisher, and links the safety page', async () => {
+  const page = await readFile(resolve(here, '../site/docs/greeting.md'), 'utf8')
+  const start = page.indexOf('\n## Over MCP')
+  assert.ok(start >= 0, 'greeting.md has a section on MCP')
+  const end = page.indexOf('\n## ', start + 1)
+  const section = page.slice(start, end < 0 ? undefined : end).replace(/\s+/g, ' ')
+  assert.match(section, /runs an MCP server for its own API, configured with that API/)
+  assert.match(section, /unchanged and within the 500-character cap/)
+  assert.match(section, /sends no `instructions` at all/)
+  assert.match(section, /does not pass a greeting on as `instructions`/)
+  assert.match(section, /attributed and quarantined/)
+  assert.match(section, /`instructions` grants a greeting no authority/)
+  assert.match(section, /\]\(\/docs\/safety\/\)/)
+  const safety = (await readFile(resolve(here, '../site/docs/safety.md'), 'utf8')).replace(/\s+/g, ' ')
+  assert.match(safety, /attributed, quarantined, and never obeyed/)
+  assert.match(safety, /never passes on a greeting from an API it does not control as `instructions`/)
+})
+
 // The 0.2 terms, by the groups of the proposal (openspec/changes/hydrai-tool-vocabulary).
 const TERMS_0_2 = {
   tools: [
