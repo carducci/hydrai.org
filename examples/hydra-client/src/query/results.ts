@@ -99,7 +99,8 @@ function cell(value: string | undefined, limit = 120): string {
   if (value === undefined) return ''
   const flattened = value.replace(/\s+/g, ' ')
   const short = flattened.length > limit ? `${flattened.slice(0, limit - 1)}…` : flattened
-  return short.replaceAll('|', '\\|') // as a Markdown table escapes it: the bar separates cells
+  // A bar separates cells, so it is escaped as a Markdown table escapes it, with any backslashes before it.
+  return short.replace(/(\\*)\|/g, '$1$1\\|')
 }
 
 export function renderRows(result: QueryRows, context: RowsContext = {}): string {
