@@ -139,7 +139,7 @@ NOT and CANNOT catch SERVICE-clause exfiltration; execution containment is the r
         sh:maxLength 2000 ;
         sh:pattern   "^\\s*(SELECT|ASK|CONSTRUCT|DESCRIBE)" ;
         sh:flags     "i" ;
-        sh:not [ sh:pattern "(?i)\\b(INSERT|DELETE|DROP|CLEAR|LOAD|CREATE)\\b" ] ;
+        sh:not [ sh:pattern "\\b(INSERT|DELETE|DROP|CLEAR|LOAD|CREATE)\\b" ; sh:flags "i" ] ;
     ] .
 
 

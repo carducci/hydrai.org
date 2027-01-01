@@ -494,6 +494,14 @@ test('agent#: PURITY fails on a subsumption with a foreign subject (dcat:DataSer
   assert.match(purityViolations(store).join('\n'), /dcat#DataService/)
 })
 
+for (const [text, refused] of [['SELECT ?s WHERE { ?s ?p ?o }', false], ['SELECT ?s WHERE { ?s ?p ?o } ; drop ALL', true]]) {
+  test(`agent#: ExampleQueryShape ${refused ? 'refuses' : 'passes'} ${text}`, async () => {
+    const { store } = await load('agent')
+    const ttl = `${PREFIXES_TTL}\nex:q a hydrai:ExampleQuery ; hydrai:queryText "${text}" .`
+    assert.equal(shaclViolations(store, parseStore(ttl)).some((v) => v.startsWith('ExampleQueryShape:')), refused)
+  })
+}
+
 // ── Whether a named query is a read (Michael's decision, 2026-12-18) ─────────────────────────────
 // The reviews of PR 6 found a regex on queryText wrong both ways: an escaped DELETE behind a PREFIX
 // passed as a read (SPARQL decodes \u escapes before it parses, §19.2), and "SELECT ?add" was refused.
