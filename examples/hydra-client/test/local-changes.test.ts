@@ -92,6 +92,7 @@ const PINNED: Record<string, string[]> = {
     'export function renderNext(next: NextPage | null | undefined, endpoint: string | null = null): string | null {',
     'cut ? `Rows 1–${shown.length} of ${total}.` : `${total} row${total === 1 ? \'\' : \'s\'}.`,',
     'export function storesQueries(model: CapabilityModel): boolean {',
+    "return short.replaceAll('|', '\\\\|') // as a Markdown table escapes it: the bar separates cells",
   ],
   'src/query/engine.ts': [
     'const result = await runRemotely(query, deps.sparqlEndpoint, deps.http, deps.contexts.load)',

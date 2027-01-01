@@ -98,7 +98,8 @@ export function renderNext(next: NextPage | null | undefined, endpoint: string |
 function cell(value: string | undefined, limit = 120): string {
   if (value === undefined) return ''
   const flattened = value.replace(/\s+/g, ' ')
-  return flattened.length > limit ? `${flattened.slice(0, limit - 1)}…` : flattened
+  const short = flattened.length > limit ? `${flattened.slice(0, limit - 1)}…` : flattened
+  return short.replaceAll('|', '\\|') // as a Markdown table escapes it: the bar separates cells
 }
 
 export function renderRows(result: QueryRows, context: RowsContext = {}): string {
