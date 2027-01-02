@@ -31,6 +31,11 @@ import { describe, expect, it } from 'vitest'
  * rows are held (`src/query/results.ts`), and `follow` shows the next page in place of a `next:` line
  * (`src/execute/dispatch.ts`). The reader they share, `src/query/result-set.ts`, is downstream-only.
  *
+ * query-remote-only lets a server keep SPARQL off its own process: with `localQueries: false` a query
+ * runs on the API's endpoint or is refused (`src/query/engine.ts`, `src/query/sync.ts`), and the tier
+ * map says so (`src/vocab/tiers.ts`), as do `mcp/server.ts` and `mcp/session.ts`. Losing these lines
+ * would bring back materialising whole collections in a server that many users share.
+ *
  * This file is an adaptation (`sync-upstream.mjs` never touches it).
  */
 const PINNED: Record<string, string[]> = {
@@ -92,20 +97,39 @@ const PINNED: Record<string, string[]> = {
     'export function renderNext(next: NextPage | null | undefined, endpoint: string | null = null): string | null {',
     'cut ? `Rows 1–${shown.length} of ${total}.` : `${total} row${total === 1 ? \'\' : \'s\'}.`,',
     'export function storesQueries(model: CapabilityModel): boolean {',
+    "return short.replace(/(\\\\*)\\|/g, '$1$1\\\\|')",
   ],
   'src/query/engine.ts': [
     'const result = await runRemotely(query, deps.sparqlEndpoint, deps.http, deps.contexts.load)',
     'const next = rebaseNext(result.next ?? null, deps)',
     'endpoint: deps.sparqlEndpoint,',
+    'readonly localQueries?: boolean',
+    'const localQueries = deps.localQueries ?? true',
+    'if (!localQueries && deps.sparqlEndpoint === null) {',
+    'if (!localQueries) {',
+    '...divergenceLines(diverged, deps.prefixes),',
   ],
   'src/query/sync.ts': [
     'const counted = await runRemotely(countQuery(entry.memberClassIri), deps.endpoint, deps.http, deps.contexts.load)',
+    'export function divergenceLines(',
+    '...divergenceLines(diverged, deps.prefixes),',
+  ],
+  'mcp/server.ts': [
+    'readonly localQueries?: boolean',
+    'const localQueries = options.localQueries ?? true',
+    'const session = await composeSession(entrypoint, token, trace, { localQueries })',
+  ],
+  'mcp/session.ts': [
+    'const localQueries = options.localQueries ?? true',
+    'localQueries,',
+    'const endpointDisposition = describeEndpoint(endpoint, discovered.sparqlEndpoint, localQueries)',
   ],
   'src/vocab/tiers.ts': [
     'export const TIERS = [HYDRAI.T0, HYDRAI.T1, HYDRAI.T2, HYDRAI.T3, HYDRAI.T4] as const',
     'const toolbox = readToolbox(graph, discovered.entrypoint)',
     'if (tier === HYDRAI.T3 && evidence.toolboxTakesPost) {',
     "[HYDRAI.T4]: 'Toolbox — agents add the tools they reuse',",
+    'extras.localQueries === false',
   ],
   'src/rdf/ingest.ts': ['export async function valuesInDocumentOrder(', 'export function isJsonType(contentType: string | null): boolean {'],
   'src/execute/payload.ts': [
